@@ -28,6 +28,8 @@
 | **DNS** | From the connection file, Cloudflare, Quad9, Google, AdGuard, Mullvad, NextDNS (with your profile ID) or your own servers, optionally encrypted with DNS over TLS. The `DNS =` line of the saved `.conf` file is rewritten to match, so an exported file always reflects what is in use. |
 | **Tailscale** | A small system service keeps your Tailscale devices reachable while another VPN sends all traffic into its tunnel. Only Tailscale's own addresses are affected; everything else still goes through the VPN. |
 | **Top bar indicator** | On GNOME a small extension puts a pill in the top bar next to your other extensions: **[ WS ][ ⏻ ][ WG ]**. Left click WS or WG to turn Windscribe or WireGuard (the last connection used) on and off; the power button turns everything off, or the last used VPN on when everything is off. The VPN that is on is highlighted. Right click opens a menu with a switch for every connection. Simple icons by default, or the text *WS* / *WG*, or a single tunnel icon that opens the menu on click and takes the least space (Preferences → Top bar look). It can sit on the left, in the center or on the right of the top bar (Preferences → Top bar position). Other desktops get a tray icon instead. |
+| **Updates** | Once a day Tunelux checks GitHub for a new version and shows a notification with an *Update* button; it installs the new .rpm, .deb or Arch package with your package manager. You can turn this off in Preferences. |
+| **Server name check** | Before a WireGuard connection is turned on, Tunelux checks that its server name resolves. If your DNS blocks it (answers `0.0.0.0`, as some NextDNS lists do for VPN domains), it tells you instead of "connecting" to nowhere. |
 | **Warning** | If a VPN is on that Tunelux does not manage (Mullvad, Proton VPN, NordVPN, OpenVPN …), Tunelux says so: two VPNs at the same time can mix up your traffic. |
 | **Dash shortcuts** | Right-click Tunelux in the dash or taskbar: *Windscribe on/off*, *WireGuard on/off* (the last connection used) and *Turn every VPN off*, each with a notification. |
 
@@ -39,13 +41,13 @@ tunnels that both want all traffic fight over the routes. This can be changed in
 ### Fedora / RHEL (.rpm)
 
 ```sh
-sudo dnf install ./tunelux-0.5.1-1.noarch.rpm
+sudo dnf install ./tunelux-0.6.0-1.noarch.rpm
 ```
 
 ### Debian / Ubuntu (.deb)
 
 ```sh
-sudo apt install ./tunelux_0.5.1_all.deb
+sudo apt install ./tunelux_0.6.0_all.deb
 ```
 
 ### Arch Linux / Manjaro / EndeavourOS
@@ -53,7 +55,7 @@ sudo apt install ./tunelux_0.5.1_all.deb
 Install the package from the release:
 
 ```sh
-sudo pacman -U ./tunelux-0.5.1-1-any.pkg.tar.zst
+sudo pacman -U ./tunelux-0.6.0-1-any.pkg.tar.zst
 ```
 
 or build it yourself with the PKGBUILD:

@@ -182,6 +182,49 @@ def ice_aktar(dosya: Path, ad: str | None = None) -> dict:
     return {"ad": ad, "yok_sayilan": bilgi["yok_sayilan"]}
 
 
+def uc_noktalar(ad: str) -> list[str]:
+    """Kayıtlı .conf kopyasındaki [Peer] Endpoint sunucu adları (IP olanlar hariç)."""
+    kopya = ortak.WG_KLASORU / f"{ad}.conf"
+    if not kopya.exists():
+        return []
+    adlar = []
+    for bolum, alanlar in conf_oku(kopya.read_text(encoding="utf-8")):
+        if bolum.lower() != "peer":
+            continue
+        for k, v in alanlar:
+            if k.lower() != "endpoint":
+                continue
+            sunucu = v.rsplit(":", 1)[0].strip("[]")
+            try:
+                ipaddress.ip_address(sunucu)
+            except ValueError:
+                adlar.append(sunucu)
+    return adlar
+
+
+ENGEL_CEVAPLARI = {"0.0.0.0", "::", "127.0.0.1", "::1"}
+
+
+def uc_noktalari_denetle(ad: str) -> None:
+    """Sunucu adı çözülemiyorsa ya da DNS onu engelliyorsa (0.0.0.0) anlaşılır bir hata verir.
+
+    NetworkManager böyle bir bağlantıyı yine "bağlandı" sayar, ama hiçbir paket karşıya
+    ulaşmaz: dışarıdan bakınca sadece internet kesilmiş gibi görünür.
+    """
+    import socket
+    from .ceviri import _
+    for sunucu in uc_noktalar(ad):
+        try:
+            cevaplar = {b[4][0] for b in socket.getaddrinfo(sunucu, None)}
+        except socket.gaierror:
+            raise KomutHatasi(_("The server name {host} could not be resolved. Check your internet connection "
+                                "and DNS.").format(host=sunucu)) from None
+        if cevaplar and cevaplar <= ENGEL_CEVAPLARI:
+            raise KomutHatasi(_("Your DNS blocks the server name {host} (it answers {answer}). Allow it in your "
+                                "DNS filter, for example the NextDNS allowlist, or write the server's IP address "
+                                "in the Endpoint line.").format(host=sunucu, answer=", ".join(sorted(cevaplar))))
+
+
 def ac(ad: str) -> None:
     calistir(["nmcli", "connection", "up", "id", ad], zaman_asimi=60)
 

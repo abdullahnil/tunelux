@@ -108,7 +108,7 @@ class Tepsi:
         ws = ozet["windscribe"]
         wg = ozet["wireguard"]
         imza = repr((ws and (ws["hazir"], ws["durum"], ws["konum"], ws["ip"]),
-                     [(b["ad"], b["aktif"]) for b in wg], self._mesgul))
+                     [(b["ad"], b["aktif"]) for b in wg], self._mesgul, ozet.get("guncelleme")))
         if imza == self._imza:
             return GLib.SOURCE_REMOVE
         self._imza = imza
@@ -137,6 +137,12 @@ class Tepsi:
         if ws is None and not wg:
             self.menu.append(Gtk.MenuItem(label=_("No VPN connections yet"), sensitive=False))
 
+        if ozet.get("guncelleme"):
+            self.menu.append(Gtk.SeparatorMenuItem())
+            yeni = Gtk.MenuItem(label=_("Update available: Tunelux {version}").format(version=ozet["guncelleme"]))
+            yeni.connect("activate", lambda *_a: subprocess.Popen(
+                [sys.executable, "-P", "-m", "tunelux", "update"], start_new_session=True))
+            self.menu.append(yeni)
         self.menu.append(Gtk.SeparatorMenuItem())
         durum = _("Protected: {vpn}").format(vpn=acik_olan) if acik_olan else _("No VPN is on")
         self.menu.append(Gtk.MenuItem(label=durum, sensitive=False))

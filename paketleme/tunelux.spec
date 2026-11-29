@@ -28,6 +28,7 @@ cp -a %{kaynak}/. %{buildroot}/
 
 %post
 systemctl daemon-reload >/dev/null 2>&1 || :
+systemctl --global enable tunelux-guncelleme.timer >/dev/null 2>&1 || :
 if [ $1 -eq 1 ]; then
     systemctl enable --now tunelux-tailscale-uyum.service >/dev/null 2>&1 || :
 else
@@ -37,6 +38,7 @@ fi
 %preun
 if [ $1 -eq 0 ]; then
     systemctl disable --now tunelux-tailscale-uyum.service >/dev/null 2>&1 || :
+    systemctl --global disable tunelux-guncelleme.timer >/dev/null 2>&1 || :
 fi
 
 %postun
@@ -55,9 +57,19 @@ systemctl daemon-reload >/dev/null 2>&1 || :
 /usr/share/icons/hicolor/symbolic/apps/io.github.abdullahnil.Tunelux-bagli-symbolic.svg
 %config(noreplace) /etc/xdg/autostart/io.github.abdullahnil.Tunelux.tray.desktop
 /usr/lib/systemd/system/tunelux-tailscale-uyum.service
+/usr/lib/systemd/user/tunelux-guncelleme.service
+/usr/lib/systemd/user/tunelux-guncelleme.timer
 /usr/share/gnome-shell/extensions/tunelux@abdullahnil.github.io/
 
 %changelog
+* Mon Nov 30 2026 abdullahnil - 0.6.0-1
+- Update notifications: a daily systemd user timer checks GitHub and shows a
+  notification with an Update button; a banner in the window, an entry in the
+  top bar and tray menus; installs with dnf, apt or pacman (Preferences → Check for updates)
+- Before a WireGuard connection is turned on, its server name is checked: if your DNS
+  blocks it (answers 0.0.0.0) or it can't be resolved, Tunelux says so instead of
+  "connecting" to nowhere
+
 * Mon Nov 30 2026 abdullahnil - 0.5.1-1
 - Fix: "Open Tunelux" in the tray icon and in the top bar menu did nothing when the
   window was already open but behind other windows, minimized or on another workspace

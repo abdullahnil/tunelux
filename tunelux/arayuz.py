@@ -1,5 +1,6 @@
 """Main window (GTK 4 + libadwaita)."""
 
+import re
 import subprocess
 import sys
 import threading
@@ -10,7 +11,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
-from . import dns, islemler, ortak, tailscale, windscribe, wireguard  # noqa: E402
+from . import dns, guncelle, islemler, ortak, tailscale, windscribe, wireguard  # noqa: E402
 from .ceviri import DIL_ADLARI, _  # noqa: E402
 from .ortak import KomutHatasi  # noqa: E402
 
@@ -209,6 +210,7 @@ class Pencere(Adw.ApplicationWindow):
         ust = Adw.HeaderBar()
         menu = Gio.Menu()
         menu.append(_("Preferences"), "app.tercihler")
+        menu.append(_("Check for updates"), "app.guncelle")
         menu.append(_("About Tunelux"), "app.hakkinda")
         ust.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu,
                                     tooltip_text=_("Main menu")))
@@ -221,6 +223,11 @@ class Pencere(Adw.ApplicationWindow):
         # Tunelux dışından açılmış bir VPN varsa uyarı
         self.uyari = Adw.Banner(revealed=False)
         govde.add_top_bar(self.uyari)
+        # yeni sürüm şeridi
+        self.serit = Adw.Banner(revealed=False, button_label=_("Update"))
+        self.serit.connect("button-clicked", lambda *_a: self.guncelleme_sor(self._yeni_surum))
+        govde.add_top_bar(self.serit)
+        self._yeni_surum = None
         govde.set_content(self.bildirimler)
         self.set_content(govde)
 
@@ -275,6 +282,90 @@ class Pencere(Adw.ApplicationWindow):
         # Windscribe yalnızca pencere açılınca/öne gelince ve düğmelerden sonra okunur
         self.connect("notify::is-active", lambda *_a: self.is_active() and self.yenile(ws=True))
         GLib.timeout_add_seconds(YENILEME_SN, self._zamanli)
+        if ortak.ayar_oku().get("guncelleme_kontrol", True):
+            GLib.timeout_add_seconds(3, lambda: (self.guncelleme_denetle(), False)[1])
+
+    # ---------- güncellemeler ----------
+
+    def guncelleme_denetle(self, elle: bool = False):
+        def bitti(bilgi):
+            if bilgi:
+                self._yeni_surum = bilgi
+                self.serit.set_title(_("Tunelux {version} is available").format(version=bilgi["surum"]))
+                self.serit.set_revealed(True)
+                if elle:
+                    self.guncelleme_sor(bilgi)
+            elif elle:
+                self.bildir(_("Tunelux is up to date ({version})").format(version=ortak.SURUM))
+
+        def hata(e):
+            if elle:
+                self.bildir(_("Couldn't check for updates: {error}").format(error=str(e)[:80]))
+        arka_planda(lambda: guncelle.kontrol_et(zorla=elle), bitti, hata)
+
+    def guncelleme_sor(self, bilgi: dict | None):
+        if not bilgi:
+            return
+        # GitHub sürüm notları Markdown: işaretleri ve tabloları sade metne çevir
+        metin = "\n".join(s for s in bilgi["notlar"].splitlines() if not re.fullmatch(r"\s*\|?[\s|:-]*\|?\s*", s) or not s.strip())
+        metin = re.sub(r"[*`]|^#+\s*", "", metin, flags=re.M).replace("|", "  ")
+        notlar = Gtk.Label(label=metin.strip()[:3000] or _("No release notes."), wrap=True,
+                           xalign=0, selectable=True, css_classes=["caption"])
+        kaydir = Gtk.ScrolledWindow(child=notlar, min_content_height=160, max_content_height=260,
+                                    propagate_natural_height=True)
+        dlg = Adw.AlertDialog(
+            heading=_("Tunelux {version} is available").format(version=bilgi["surum"]),
+            body=_("You have {current}. Your connections and settings are kept.").format(current=ortak.SURUM))
+        dlg.set_extra_child(kaydir)
+        dlg.add_response("sonra", _("Later"))
+        dlg.add_response("sayfa", _("Release page"))
+        if guncelle.kurulum_turu() in guncelle.UZANTILAR:
+            dlg.add_response("kur", _("Update now"))
+            dlg.set_response_appearance("kur", Adw.ResponseAppearance.SUGGESTED)
+            dlg.set_default_response("kur")
+
+        def yanit(_d, r):
+            if r == "kur":
+                self.guncelleme_kur(bilgi)
+            elif r == "sayfa":
+                Gio.AppInfo.launch_default_for_uri(bilgi["sayfa"], None)
+        dlg.connect("response", yanit)
+        dlg.present(self)
+
+    def guncelleme_kur(self, bilgi: dict):
+        cubuk = Gtk.ProgressBar(show_text=True, text=_("Starting…"))
+        dlg = Adw.AlertDialog(heading=_("Updating Tunelux"), body=_("This takes a minute."))
+        dlg.set_extra_child(cubuk)
+        dlg.set_can_close(False)
+        dlg.present(self)
+        nabiz = GLib.timeout_add(300, lambda: (cubuk.pulse() if cubuk.get_fraction() in (0, 1) else None, True)[1])
+
+        def ilerleme(oran):
+            GLib.idle_add(cubuk.set_fraction, oran)
+
+        def durum(metin):
+            GLib.idle_add(cubuk.set_text, metin)
+
+        def son(sonuc):
+            GLib.source_remove(nabiz)
+            dlg.set_can_close(True)
+            if isinstance(sonuc, Exception):
+                dlg.set_heading(_("Update failed"))
+                dlg.set_body(str(sonuc))
+                cubuk.set_visible(False)
+                dlg.add_response("tamam", _("Close"))
+                return
+            cubuk.set_fraction(1)
+            cubuk.set_text(_("Done"))
+            self.serit.set_revealed(False)
+            dlg.set_heading(_("Tunelux {version} is installed").format(version=bilgi["surum"]))
+            dlg.set_body(_("Restart Tunelux to use the new version. On GNOME, log out and back in once "
+                           "so the top bar indicator is updated too."))
+            dlg.add_response("sonra", _("Later"))
+            dlg.add_response("yeniden", _("Restart Tunelux"))
+            dlg.set_response_appearance("yeniden", Adw.ResponseAppearance.SUGGESTED)
+            dlg.connect("response", lambda _d, r: r == "yeniden" and self.get_application().yeniden_baslat())
+        arka_planda(lambda: guncelle.kur(bilgi, ilerleme, durum), son, son)
 
     # ---------- genel ----------
 
@@ -491,7 +582,8 @@ class Uygulama(Adw.Application):
     def __init__(self):
         super().__init__(application_id=ortak.UYGULAMA_KIMLIGI, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
         self.pencere = None
-        for ad, islev in (("tercihler", self._tercihler), ("hakkinda", self._hakkinda)):
+        for ad, islev in (("tercihler", self._tercihler), ("hakkinda", self._hakkinda),
+                          ("guncelle", self.guncellemeyi_goster)):
             eylem = Gio.SimpleAction.new(ad, None)
             eylem.connect("activate", lambda *_a, f=islev: f())
             self.add_action(eylem)
@@ -504,6 +596,18 @@ class Uygulama(Adw.Application):
         self.pencere.present()
         tepsiyi_baslat()
 
+    def guncellemeyi_goster(self):
+        """Pencereyi açıp güncellemeyi denetler (tepsi, eklenti ve bildirim bunu kullanır)."""
+        self.activate()
+        if self.pencere:
+            self.pencere.guncelleme_denetle(elle=True)
+
+    def yeniden_baslat(self):
+        """Kapanır ve bu kopya D-Bus adını bıraktıktan sonra yeniden başlar."""
+        subprocess.Popen(["sh", "-c", 'sleep 1; exec "$0" -P -m tunelux', sys.executable], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.quit()
+
     def _tercihler(self):
         ayar = ortak.ayar_oku()
         pencere = Adw.PreferencesDialog(title=_("Preferences"))
@@ -513,6 +617,9 @@ class Uygulama(Adw.Application):
         tek = Adw.SwitchRow(title=_("One VPN at a time"),
                             subtitle=_("Turning a VPN on turns the others off"), active=ayar["tek_vpn"])
         tepsi = Adw.SwitchRow(title=_("Top bar icon"), active=ayar["tepsi"])
+        guncel = Adw.SwitchRow(title=_("Check for updates"),
+                               subtitle=_("Once a day; you get a notification when a new version is out"),
+                               active=ayar.get("guncelleme_kontrol", True))
         gorunumler = [("simge", _("Simple icons")), ("yazi", _("Text (WS, WG)")),
                       ("tek", _("Single icon (menu on click)"))]
         panel = Adw.ComboRow(title=_("Top bar look"), subtitle=_("For the GNOME top bar indicator"),
@@ -530,6 +637,7 @@ class Uygulama(Adw.Application):
             a = ortak.ayar_oku()
             a["tek_vpn"] = tek.get_active()
             a["tepsi"] = tepsi.get_active()
+            a["guncelleme_kontrol"] = guncel.get_active()
             a["dil"] = DIL_ADLARI[dil.get_selected()][0]
             a["panel_gorunum"] = gorunumler[panel.get_selected()][0]
             a["panel_konum"] = konumlar[konum.get_selected()][0]
@@ -537,7 +645,7 @@ class Uygulama(Adw.Application):
             if a["tepsi"]:
                 tepsiyi_baslat()
 
-        for satir in (tek, tepsi):
+        for satir in (tek, tepsi, guncel):
             satir.connect("notify::active", kaydet)
             grup.add(satir)
         dil.connect("notify::selected", kaydet)
@@ -567,3 +675,18 @@ def tepsiyi_baslat():
 
 def main() -> int:
     return Uygulama().run([sys.argv[0]])
+
+
+def guncelleme_ac() -> int:
+    """tunelux update: güncelleme penceresini, açık bir Tunelux varsa onda gösterir."""
+    uyg = Uygulama()
+    uyg.register(None)
+    if uyg.get_is_remote():
+        uyg.activate_action("guncelle", None)
+        return 0
+
+    def ilk_acilis(*_a):
+        uyg.disconnect(kimlik)            # yalnızca bir kez: guncellemeyi_goster() yine activate eder
+        GLib.idle_add(lambda: (uyg.guncellemeyi_goster(), False)[1])
+    kimlik = uyg.connect("activate", ilk_acilis)
+    return uyg.run([sys.argv[0]])

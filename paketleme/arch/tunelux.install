@@ -1,17 +1,20 @@
 post_install() {
     systemctl daemon-reload >/dev/null 2>&1 || :
     systemctl enable --now tunelux-tailscale-uyum.service >/dev/null 2>&1 || :
+    systemctl --global enable tunelux-guncelleme.timer >/dev/null 2>&1 || :
     echo ">>> On GNOME, log out and back in once, then turn on the top bar indicator:"
     echo ">>>   gnome-extensions enable tunelux@abdullahnil.github.io"
 }
 
 post_upgrade() {
     systemctl daemon-reload >/dev/null 2>&1 || :
+    systemctl --global enable tunelux-guncelleme.timer >/dev/null 2>&1 || :
     systemctl try-restart tunelux-tailscale-uyum.service >/dev/null 2>&1 || :
 }
 
 pre_remove() {
     systemctl disable --now tunelux-tailscale-uyum.service >/dev/null 2>&1 || :
+    systemctl --global disable tunelux-guncelleme.timer >/dev/null 2>&1 || :
 }
 
 post_remove() {

@@ -129,6 +129,47 @@ TR = {
     "Right": "Sağ",
     "{name} is turning on…": "{name} açılıyor…",
 
+    # güncellemeler
+    "Check for updates": "Güncellemeleri denetle",
+    "Once a day; you get a notification when a new version is out":
+        "Günde bir kez; yeni sürüm çıkınca bildirim gelir",
+    "Update": "Güncelle",
+    "Update now": "Şimdi güncelle",
+    "Later": "Sonra",
+    "Release page": "Sürüm sayfası",
+    "No release notes.": "Sürüm notu yok.",
+    "Tunelux {version} is available": "Tunelux {version} çıktı",
+    "You have {current}.": "Sendeki sürüm: {current}.",
+    "You have {current}. Your connections and settings are kept.":
+        "Sendeki sürüm: {current}. Bağlantıların ve ayarların korunur.",
+    "Tunelux is up to date ({version})": "Tunelux güncel ({version})",
+    "Couldn't check for updates: {error}": "Güncellemeler denetlenemedi: {error}",
+    "Update available: Tunelux {version}": "Güncelleme var: Tunelux {version}",
+    "Updating Tunelux": "Tunelux güncelleniyor",
+    "This takes a minute.": "Bu bir dakika sürer.",
+    "Starting…": "Başlıyor…",
+    "Downloading {file}…": "{file} indiriliyor…",
+    "Installing… (you'll be asked for your password)": "Kuruluyor… (şifren sorulacak)",
+    "Installation was cancelled.": "Kurulum iptal edildi.",
+    "The package manager reported an error.": "Paket yöneticisi bir hata bildirdi.",
+    "The download is incomplete. Please try again.": "İndirme yarım kaldı. Lütfen yeniden dene.",
+    "This release has no package for your system.": "Bu sürümde sisteminin paketi yok.",
+    "Tunelux was not installed from a package; update it with git pull, or download the new version from the releases page.":
+        "Tunelux bir paketle kurulmamış; git pull ile güncelle ya da yeni sürümü sürümler sayfasından indir.",
+    "Update failed": "Güncelleme başarısız",
+    "Close": "Kapat",
+    "Done": "Tamam",
+    "Tunelux {version} is installed": "Tunelux {version} kuruldu",
+    "Restart Tunelux to use the new version. On GNOME, log out and back in once so the top bar indicator is updated too.":
+        "Yeni sürümü kullanmak için Tunelux'u yeniden başlat. GNOME'da üst çubuk göstergesi de güncellensin diye bir kez oturumu kapatıp aç.",
+    "Restart Tunelux": "Tunelux'u yeniden başlat",
+
+    # sunucu adı denetimi
+    "The server name {host} could not be resolved. Check your internet connection and DNS.":
+        "{host} sunucu adı çözülemedi. İnternet bağlantını ve DNS'ini kontrol et.",
+    "Your DNS blocks the server name {host} (it answers {answer}). Allow it in your DNS filter, for example the NextDNS allowlist, or write the server's IP address in the Endpoint line.":
+        "DNS'in {host} sunucu adını engelliyor ({answer} cevabını veriyor). DNS filtrende, örneğin NextDNS'in izin listesinde, bu ada izin ver ya da Endpoint satırına sunucunun IP adresini yaz.",
+
     # tepsi
     "No VPN connections yet": "Henüz VPN bağlantısı yok",
     "No VPN is on": "Açık VPN yok",

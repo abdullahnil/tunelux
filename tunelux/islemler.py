@@ -40,6 +40,8 @@ def windscribe_kapat() -> None:
 
 
 def wg_ac(ad: str) -> None:
+    # önce: diğer VPN'leri kapatmadan, sunucu adı gerçekten çözülüyor mu
+    wireguard.uc_noktalari_denetle(ad)
     ayar = ortak.ayar_oku()
     ayar["son_wg"] = ad
     ayar["son_vpn"] = "wg"
@@ -138,4 +140,6 @@ def ozet(windscribe_sor: bool = True) -> dict:
         except KomutHatasi:
             pass
     sonuc["disari"] = dis_vpnler(wg)
+    from . import guncelle
+    sonuc["guncelleme"] = guncelle.bekleyen_surum()
     return sonuc

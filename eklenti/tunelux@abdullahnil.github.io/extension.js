@@ -41,6 +41,7 @@ const TR = {
     'Windscribe on/off': 'Windscribe aç/kapat',
     'WireGuard on/off': 'WireGuard aç/kapat',
     'Turn the last used VPN on': 'Son kullanılan VPN’i aç',
+    'Update available: Tunelux %s': 'Güncelleme var: Tunelux %s',
 };
 
 const AYAR_YOLU = GLib.build_filenamev([GLib.get_user_config_dir(), 'tunelux', 'ayar.json']);
@@ -323,6 +324,14 @@ class TuneluxGosterge extends PanelMenu.Button {
                 this.menu.addMenuItem(new PopupMenu.PopupMenuItem(_('Two VPNs at once can mix up traffic'),
                     {reactive: false}));
             }
+        }
+        if (d?.guncelleme) {
+            // son günlük denetimin bulduğu sürüm; eklentinin kendisi GitHub'a sormaz
+            this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+            const yeni = new PopupMenu.PopupImageMenuItem(
+                _('Update available: Tunelux %s').replace('%s', d.guncelleme), 'software-update-available-symbolic');
+            yeni.connect('activate', () => calistir(['update']));
+            this.menu.addMenuItem(yeni);
         }
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         const kapat = new PopupMenu.PopupMenuItem(_('Turn every VPN off'));

@@ -28,6 +28,8 @@
 | **DNS** | Bağlantı dosyasındaki, Cloudflare, Quad9, Google, AdGuard, Mullvad, NextDNS (profil kimliğinle) ya da kendi sunucuların; istersen DNS over TLS ile şifreli. Kayıtlı `.conf` dosyasındaki `DNS =` satırı da buna göre yeniden yazılır, yani dışa aktarılan dosya her zaman kullanılanla aynıdır. |
 | **Tailscale** | Küçük bir sistem servisi, başka bir VPN bütün trafiği kendi tüneline gönderirken Tailscale cihazlarına erişimi korur. Yalnızca Tailscale'in kendi adresleri etkilenir; geri kalan her şey VPN'den gider. |
 | **Üst çubuk göstergesi** | GNOME'da küçük bir eklenti üst çubukta diğer eklentilerinin yanına bir kapsül koyar: **[ WS ][ ⏻ ][ WG ]**. WS'ye ya da WG'ye sol tıklayınca Windscribe ya da WireGuard (son kullanılan bağlantı) açılıp kapanır; güç düğmesi her şeyi kapatır, her şey kapalıyken son kullanılan VPN'i açar. Açık olan VPN vurgulanır. Sağ tık, her bağlantı için aç/kapa düğmesi olan menüyü açar. Varsayılan olarak sade simgeler; istersen *WS* / *WG* yazısı ya da en az yer kaplayan, tıklayınca menüyü açan tek tünel simgesi (Tercihler → Üst çubuk görünümü). Üst çubuğun solunda, ortasında ya da sağında durabilir (Tercihler → Üst çubuktaki yeri). Diğer masaüstlerinde bunun yerine tepsi simgesi çıkar. |
+| **Güncellemeler** | Tunelux günde bir kez GitHub'da yeni sürüm olup olmadığına bakar ve *Güncelle* düğmeli bir bildirim gösterir; yeni .rpm, .deb ya da Arch paketini paket yöneticinle kurar. Tercihler'den kapatılabilir. |
+| **Sunucu adı denetimi** | Bir WireGuard bağlantısı açılmadan önce Tunelux sunucu adının çözüldüğünü kontrol eder. DNS'in bu adı engelliyorsa (bazı NextDNS listelerinin VPN alan adlarına yaptığı gibi `0.0.0.0` cevabı veriyorsa) hiçbir yere "bağlanmak" yerine bunu söyler. |
 | **Uyarı** | Tunelux'un yönetmediği bir VPN açıksa (Mullvad, Proton VPN, NordVPN, OpenVPN …) Tunelux bunu söyler: aynı anda iki VPN trafiğini karıştırabilir. |
 | **Dash kısayolları** | Dash'te ya da görev çubuğunda Tunelux'a sağ tıkla: *Windscribe aç/kapat*, *WireGuard aç/kapat* (son kullanılan bağlantı) ve *Bütün VPN'leri kapat*; her biri sonucu bildirimle gösterir. |
 
@@ -39,13 +41,13 @@ trafiği isteyen iki tünel yönlendirmede birbiriyle çakışır. Bu, Tercihler
 ### Fedora / RHEL (.rpm)
 
 ```sh
-sudo dnf install ./tunelux-0.5.1-1.noarch.rpm
+sudo dnf install ./tunelux-0.6.0-1.noarch.rpm
 ```
 
 ### Debian / Ubuntu (.deb)
 
 ```sh
-sudo apt install ./tunelux_0.5.1_all.deb
+sudo apt install ./tunelux_0.6.0_all.deb
 ```
 
 ### Arch Linux / Manjaro / EndeavourOS
@@ -53,7 +55,7 @@ sudo apt install ./tunelux_0.5.1_all.deb
 Sürümdeki paketi kur:
 
 ```sh
-sudo pacman -U ./tunelux-0.5.1-1-any.pkg.tar.zst
+sudo pacman -U ./tunelux-0.6.0-1-any.pkg.tar.zst
 ```
 
 ya da PKGBUILD ile kendin derle:
