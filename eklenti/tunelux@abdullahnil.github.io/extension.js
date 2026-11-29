@@ -1,11 +1,18 @@
 // SPDX-License-Identifier: MIT
-// Tunelux top bar indicator.
+// Tunelux top bar indicator: a pill with three parts.
 //
-// Performance rule: nothing runs on a timer. The icon follows NetworkManager's own
-// device signals (a tunnel appears or disappears); the `tunelux` command runs only
-// when the menu is opened or a switch is used. A process spawned from GNOME Shell on
-// a timer can make games stutter, so there is deliberately no polling here.
+//   [ WS ][ ⏻ ][ WG ]
+//   left click WS  → Windscribe on/off
+//   left click WG  → WireGuard on/off (the last connection used)
+//   left click ⏻   → everything off; when everything is off, the last used VPN on
+//   right click    → the full menu
+//
+// Performance rule: nothing runs on a timer. The state comes from NetworkManager's own
+// signals (a tunnel appears or disappears, a connection is added); the `tunelux`
+// command runs only when the menu is opened or a part is clicked. A process spawned
+// from GNOME Shell on a timer can make games stutter, so there is no polling here.
 
+import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
@@ -27,21 +34,27 @@ const TR = {
     'Two VPNs at once can mix up traffic': 'Aynı anda iki VPN trafiği karıştırabilir',
     'Tunelux is not installed': 'Tunelux kurulu değil',
     'Windscribe app closed': 'Windscribe uygulaması kapalı',
+    'Windscribe on/off': 'Windscribe aç/kapat',
+    'WireGuard on/off': 'WireGuard aç/kapat',
+    'Turn the last used VPN on': 'Son kullanılan VPN’i aç',
 };
 
-function dilSec() {
-    // Tunelux'un kendi dil ayarı, yoksa sistem dili
+const AYAR_YOLU = GLib.build_filenamev([GLib.get_user_config_dir(), 'tunelux', 'ayar.json']);
+
+function ayarOku() {
     try {
-        const yol = GLib.build_filenamev([GLib.get_user_config_dir(), 'tunelux', 'ayar.json']);
-        const [ok, icerik] = GLib.file_get_contents(yol);
-        if (ok) {
-            const dil = JSON.parse(new TextDecoder().decode(icerik)).dil;
-            if (dil === 'tr' || dil === 'en')
-                return dil;
-        }
+        const [ok, icerik] = GLib.file_get_contents(AYAR_YOLU);
+        if (ok)
+            return JSON.parse(new TextDecoder().decode(icerik));
     } catch {
-        // ayar dosyası yok
+        // ayar dosyası henüz yok
     }
+    return {};
+}
+
+function dilSec(ayar) {
+    if (ayar.dil === 'tr' || ayar.dil === 'en')
+        return ayar.dil;
     return GLib.get_language_names().some(d => d.startsWith('tr')) ? 'tr' : 'en';
 }
 
@@ -61,21 +74,53 @@ function calistir(args, bitince) {
             }
             bitince?.(p.get_successful(), cikti);
         });
-    } catch (e) {
+    } catch {
         bitince?.(false, '');
     }
+}
+
+function windscribeKurulu() {
+    return GLib.file_test('/opt/windscribe/windscribe-cli', GLib.FileTest.IS_EXECUTABLE) ||
+        GLib.find_program_in_path('windscribe-cli') !== null;
+}
+
+// Tunelux'un yönettiği WireGuard bağlantıları kalıcıdır (/etc/NetworkManager); Windscribe'ın
+// utunNNN'i ve Tailscale yalnızca bellekte (/run) yaşar
+function bizimWireGuard(baglanti) {
+    return baglanti?.get_connection_type() === 'wireguard' &&
+        (baglanti.get_filename() ?? '').startsWith('/etc/');
 }
 
 const Gosterge = GObject.registerClass(
 class TuneluxGosterge extends PanelMenu.Button {
     _init(eklenti) {
         super._init(0.5, 'Tunelux');
-        this._simgeler = {
-            kapali: Gio.FileIcon.new(eklenti.dir.resolve_relative_path('icons/tunelux-kapali-symbolic.svg')),
-            acik: Gio.FileIcon.new(eklenti.dir.resolve_relative_path('icons/tunelux-acik-symbolic.svg')),
-        };
-        this._simge = new St.Icon({gicon: this._simgeler.kapali, style_class: 'system-status-icon'});
-        this.add_child(this._simge);
+        this.track_hover = false;   // vurgu kapsülün parçalarında
+        this._eklenti = eklenti;
+        this._simge = ad => Gio.FileIcon.new(eklenti.dir.resolve_relative_path(`icons/${ad}-symbolic.svg`));
+
+        // Sol tık parçalara, sağ tık menüye. GNOME 48+ menüyü bir tıklama hareketiyle
+        // açar: onu yalnızca sağ tuşa bağla. Daha eski sürümler vfunc_event kullanır (aşağıda).
+        this._yeniShell = !!this._clickGesture;
+        if (this._yeniShell) {
+            this._clickGesture.set_enabled(false);
+            this._sagTik = new Clutter.ClickGesture({required_button: Clutter.BUTTON_SECONDARY});
+            this._sagTik.set_recognize_on_press(true);
+            this._sagTik.connect('recognize', () => this.menu.toggle());
+            this.add_action(this._sagTik);
+        }
+
+        this._kapsul = new St.BoxLayout({style_class: 'tunelux-kapsul', y_align: Clutter.ActorAlign.CENTER});
+        this.add_child(this._kapsul);
+        this._ws = this._parca('tunelux-ws', _('Windscribe on/off'), () => this._calistir(['windscribe', 'toggle']));
+        this._guc = this._parca('tunelux-guc', '', () => this._calistir(this._herhangi ? ['off'] : ['on']));
+        this._wg = this._parca('tunelux-wg', _('WireGuard on/off'), () => this._calistir(['wg', 'toggle']));
+        this._guc.set_child(new St.Icon({gicon: this._simge('tunelux-guc'), style_class: 'system-status-icon'}));
+
+        this._ayar = ayarOku();
+        this._gorunumuKur();
+        this._wsKurulu = windscribeKurulu();
+        this._herhangi = false;
 
         this._durum = null;
         this._sorguda = false;
@@ -85,6 +130,17 @@ class TuneluxGosterge extends PanelMenu.Button {
             if (acik)
                 this._durumuAl();
         });
+
+        // Tercihlerde görünüm/dil değişince (dosya izleme olaya dayalı, zamanlayıcı değil)
+        try {
+            this._izleyici = Gio.File.new_for_path(AYAR_YOLU).monitor_file(Gio.FileMonitorFlags.NONE, null);
+            this._izleyici.connect('changed', (_m, _f, _o, olay) => {
+                if (olay === Gio.FileMonitorEvent.CHANGES_DONE_HINT || olay === Gio.FileMonitorEvent.CREATED)
+                    this._ayarDegisti();
+            });
+        } catch (e) {
+            logError(e, 'Tunelux');
+        }
 
         this._nmSinyalleri = [];
         NM.Client.new_async(null, (_o, sonuc) => {
@@ -96,25 +152,85 @@ class TuneluxGosterge extends PanelMenu.Button {
             }
             if (this._yokEdildi)
                 return;
-            for (const sinyal of ['device-added', 'device-removed', 'active-connection-added', 'active-connection-removed'])
-                this._nmSinyalleri.push(this._nm.connect(sinyal, () => this._simgeyiGuncelle()));
-            this._simgeyiGuncelle();
+            for (const sinyal of ['device-added', 'device-removed', 'active-connection-added',
+                'active-connection-removed', 'connection-added', 'connection-removed'])
+                this._nmSinyalleri.push(this._nm.connect(sinyal, () => this._durumuGuncelle()));
+            this._durumuGuncelle();
         });
     }
 
-    // Tailscale dışında bir tünel (WireGuard/tun) varsa bir VPN açıktır
-    _simgeyiGuncelle() {
+    vfunc_event(event) {
+        if (this._yeniShell)
+            return super.vfunc_event(event);
+        // GNOME 46/47: üst sınıf her basışta menüyü açar; yalnızca sağ tıkta aç
+        if (event.type() === Clutter.EventType.BUTTON_PRESS && event.get_button() === Clutter.BUTTON_SECONDARY) {
+            this.menu.toggle();
+            return Clutter.EVENT_STOP;
+        }
+        return Clutter.EVENT_PROPAGATE;
+    }
+
+    _parca(sinif, ipucu, tiklaninca) {
+        const dugme = new St.Button({style_class: `tunelux-parca ${sinif}`, can_focus: true,
+            accessible_name: ipucu, y_align: Clutter.ActorAlign.CENTER});
+        dugme.connect('clicked', tiklaninca);
+        this._kapsul.add_child(dugme);
+        return dugme;
+    }
+
+    _gorunumuKur() {
+        const yazi = this._ayar.panel_gorunum === 'yazi';
+        for (const [dugme, metin, simge] of [[this._ws, 'WS', 'tunelux-windscribe'], [this._wg, 'WG', 'tunelux-wireguard']]) {
+            dugme.set_child(yazi
+                ? new St.Label({text: metin, style_class: 'tunelux-yazi', y_align: Clutter.ActorAlign.CENTER})
+                : new St.Icon({gicon: this._simge(simge), style_class: 'system-status-icon'}));
+        }
+    }
+
+    _ayarDegisti() {
+        const yeni = ayarOku();
+        const gorunum = yeni.panel_gorunum !== this._ayar.panel_gorunum;
+        this._ayar = yeni;
+        DIL = dilSec(yeni);
+        if (gorunum)
+            this._gorunumuKur();
+    }
+
+    // Hangi VPN açık: yalnızca NetworkManager'ın bildiklerinden, komut çalıştırmadan
+    _durumuGuncelle() {
         if (!this._nm)
             return;
-        const acik = this._nm.get_devices().some(d => {
-            const tur = d.get_device_type();
-            const ad = d.get_iface() ?? '';
-            return (tur === NM.DeviceType.WIREGUARD || tur === NM.DeviceType.TUN) &&
-                !ad.startsWith('tailscale') && d.get_state() !== NM.DeviceState.UNAVAILABLE;
-        });
-        this._simge.gicon = acik ? this._simgeler.acik : this._simgeler.kapali;
+        const cihazlar = this._nm.get_devices();
+        const wsAcik = this._wsKurulu && cihazlar.some(d => (d.get_iface() ?? '').startsWith('utun'));
+        const wgAcik = this._nm.get_active_connections().some(a => bizimWireGuard(a.get_connection()));
+        const wgVar = this._nm.get_connections().some(bizimWireGuard);
+        this._herhangi = wsAcik || wgAcik;
+
+        this._ws.visible = this._wsKurulu;
+        this._wg.visible = wgVar;
+        for (const [dugme, acik] of [[this._ws, wsAcik], [this._wg, wgAcik], [this._guc, this._herhangi]]) {
+            if (acik)
+                dugme.add_style_class_name('tunelux-acik');
+            else
+                dugme.remove_style_class_name('tunelux-acik');
+        }
+        this._guc.accessible_name = this._herhangi ? _('Turn every VPN off') : _('Turn the last used VPN on');
         if (this.menu.isOpen)
             this._durumuAl();
+    }
+
+    _calistir(args) {
+        if (this._bekliyor)
+            return;
+        this._bekliyor = true;
+        this._kapsul.opacity = 140;
+        calistir([...args, '--notify'], () => {
+            this._bekliyor = false;
+            if (this._yokEdildi)
+                return;
+            this._kapsul.opacity = 255;
+            this._durumuGuncelle();
+        });
     }
 
     _durumuAl() {
@@ -137,7 +253,7 @@ class TuneluxGosterge extends PanelMenu.Button {
 
     _islem(args) {
         this.menu.close();
-        calistir([...args, '--notify'], () => this._simgeyiGuncelle());
+        this._calistir(args);
     }
 
     _menuyuKur() {
@@ -145,8 +261,7 @@ class TuneluxGosterge extends PanelMenu.Button {
         const d = this._durum;
         if (!d) {
             this.menu.addMenuItem(new PopupMenu.PopupMenuItem(
-                this._basarisiz ? _('Tunelux is not installed') : _('Loading…'),
-                {reactive: false}));
+                this._basarisiz ? _('Tunelux is not installed') : _('Loading…'), {reactive: false}));
         } else {
             if (d.windscribe_kurulu) {
                 const ws = d.windscribe;
@@ -172,10 +287,9 @@ class TuneluxGosterge extends PanelMenu.Button {
             if (d.disari.length > 0) {
                 const adlar = [...new Set(d.disari.map(x => x.ad))].join(', ');
                 this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-                const uyari = new PopupMenu.PopupImageMenuItem(
+                this.menu.addMenuItem(new PopupMenu.PopupImageMenuItem(
                     _('%s is on outside Tunelux').replace('%s', adlar), 'dialog-warning-symbolic',
-                    {reactive: false});
-                this.menu.addMenuItem(uyari);
+                    {reactive: false}));
                 this.menu.addMenuItem(new PopupMenu.PopupMenuItem(_('Two VPNs at once can mix up traffic'),
                     {reactive: false}));
             }
@@ -191,6 +305,7 @@ class TuneluxGosterge extends PanelMenu.Button {
 
     destroy() {
         this._yokEdildi = true;
+        this._izleyici?.cancel();
         if (this._nm) {
             for (const id of this._nmSinyalleri)
                 this._nm.disconnect(id);
@@ -202,7 +317,7 @@ class TuneluxGosterge extends PanelMenu.Button {
 
 export default class TuneluxEklentisi extends Extension {
     enable() {
-        DIL = dilSec();
+        DIL = dilSec(ayarOku());
         this._gosterge = new Gosterge(this);
         Main.panel.addToStatusArea(this.uuid, this._gosterge);
     }

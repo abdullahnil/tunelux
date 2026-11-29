@@ -116,6 +116,13 @@ TR = {
     "{vpn} is on outside Tunelux. Two VPNs at the same time can mix up your traffic; turn one of them off.":
         "{vpn} Tunelux dışından açık. Aynı anda iki VPN trafiğini karıştırabilir; birini kapat.",
 
+    # üst çubuk görünümü
+    "Top bar look": "Üst çubuk görünümü",
+    "For the GNOME top bar indicator": "GNOME üst çubuk göstergesi için",
+    "Simple icons": "Sade simgeler",
+    "Text (WS, WG)": "Yazı (WS, WG)",
+    "{name} is turning on…": "{name} açılıyor…",
+
     # tepsi
     "No VPN connections yet": "Henüz VPN bağlantısı yok",
     "No VPN is on": "Açık VPN yok",

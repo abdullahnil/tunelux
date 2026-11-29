@@ -511,6 +511,10 @@ class Uygulama(Adw.Application):
         tek = Adw.SwitchRow(title=_("One VPN at a time"),
                             subtitle=_("Turning a VPN on turns the others off"), active=ayar["tek_vpn"])
         tepsi = Adw.SwitchRow(title=_("Top bar icon"), active=ayar["tepsi"])
+        gorunumler = [("simge", _("Simple icons")), ("yazi", _("Text (WS, WG)"))]
+        panel = Adw.ComboRow(title=_("Top bar look"), subtitle=_("For the GNOME top bar indicator"),
+                             model=Gtk.StringList.new([ad for _k, ad in gorunumler]))
+        panel.set_selected(next((i for i, (k, _a) in enumerate(gorunumler) if k == ayar.get("panel_gorunum")), 0))
         dil = Adw.ComboRow(title=_("Language"), subtitle=_("Takes effect after restarting Tunelux"),
                            model=Gtk.StringList.new([_(ad) for _k, ad in DIL_ADLARI]))
         dil.set_selected(next((i for i, (k, _a) in enumerate(DIL_ADLARI) if k == ayar["dil"]), 0))
@@ -520,6 +524,7 @@ class Uygulama(Adw.Application):
             a["tek_vpn"] = tek.get_active()
             a["tepsi"] = tepsi.get_active()
             a["dil"] = DIL_ADLARI[dil.get_selected()][0]
+            a["panel_gorunum"] = gorunumler[panel.get_selected()][0]
             ortak.ayar_yaz(a)
             if a["tepsi"]:
                 tepsiyi_baslat()
@@ -528,6 +533,8 @@ class Uygulama(Adw.Application):
             satir.connect("notify::active", kaydet)
             grup.add(satir)
         dil.connect("notify::selected", kaydet)
+        panel.connect("notify::selected", kaydet)
+        grup.add(panel)
         grup.add(dil)
         sayfa.add(grup)
         pencere.add(sayfa)

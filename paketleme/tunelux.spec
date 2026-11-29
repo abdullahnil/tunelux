@@ -58,6 +58,12 @@ systemctl daemon-reload >/dev/null 2>&1 || :
 /usr/share/gnome-shell/extensions/tunelux@abdullahnil.github.io/
 
 %changelog
+* Sun Nov 29 2026 abdullahnil - 0.4.0-1
+- Top bar pill [ WS ][ power ][ WG ]: left click turns Windscribe / WireGuard on and off,
+  power turns everything off (or the last used VPN on); right click opens the menu
+- Simple generic icons by default, WS/WG text as an option (Preferences → Top bar look)
+- tunelux on: turn the last used VPN on
+
 * Sun Nov 29 2026 abdullahnil - 0.3.0-1
 - GNOME Shell top bar indicator (extension tunelux@abdullahnil.github.io) next to the
   other extensions: VPN switches, lock icon while a VPN is on; no timers, it follows

@@ -1,0 +1,44 @@
+/* Tunelux top bar pill: [ WS ][ ⏻ ][ WG ] */
+
+.tunelux-kapsul {
+    spacing: 2px;
+    padding: 2px;
+    border-radius: 99px;
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.tunelux-parca {
+    padding: 0 7px;
+    border-radius: 99px;
+    color: rgba(255, 255, 255, 0.6);
+    transition-duration: 150ms;
+}
+
+.tunelux-parca:hover {
+    background-color: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+}
+
+.tunelux-parca:active {
+    background-color: rgba(255, 255, 255, 0.22);
+}
+
+/* the VPN that is on, and the power button while any VPN is on */
+.tunelux-parca.tunelux-acik {
+    background-color: #3584e4;
+    color: #ffffff;
+}
+
+.tunelux-parca.tunelux-acik:hover {
+    background-color: #4a91e8;
+}
+
+.tunelux-parca .system-status-icon {
+    icon-size: 14px;
+    padding: 0;
+}
+
+.tunelux-yazi {
+    font-weight: bold;
+    font-size: 0.82em;
+}

@@ -20,7 +20,14 @@ def _wireguardlari_kapat(haric: str = "") -> None:
             wireguard.kapat(b["ad"])
 
 
+def _son_vpn(tur: str) -> None:
+    ayar = ortak.ayar_oku()
+    ayar["son_vpn"] = tur
+    ortak.ayar_yaz(ayar)
+
+
 def windscribe_ac(konum: str | None = None) -> None:
+    _son_vpn("windscribe")
     if _tek_vpn():
         _wireguardlari_kapat()
     if konum is None:
@@ -35,6 +42,7 @@ def windscribe_kapat() -> None:
 def wg_ac(ad: str) -> None:
     ayar = ortak.ayar_oku()
     ayar["son_wg"] = ad
+    ayar["son_vpn"] = "wg"
     ortak.ayar_yaz(ayar)
     if _tek_vpn():
         _wireguardlari_kapat(haric=ad)
@@ -76,6 +84,19 @@ def wg_degistir(ad: str = "") -> tuple[str, bool]:
         return ad, False
     wg_ac(ad)
     return ad, True
+
+
+def son_kullanilani_ac() -> str:
+    """Son kullanılan VPN'i açar (yoksa Windscribe, o da yoksa ilk WireGuard). Dönen: ne açıldı."""
+    son = ortak.ayar_oku().get("son_vpn", "")
+    wg_var = wireguard.nm_var() and bool(wireguard.baglantilar())
+    if son == "wg" and wg_var or (son != "windscribe" and not windscribe.kurulu() and wg_var):
+        ad, _acik = wg_degistir()
+        return ad
+    if windscribe.kurulu():
+        windscribe_ac()
+        return "Windscribe"
+    raise KomutHatasi("no VPN to turn on")
 
 
 def hepsini_kapat() -> None:

@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-SURUM = "0.3.0"
+SURUM = "0.4.0"
 UYGULAMA_KIMLIGI = "io.github.abdullahnil.Tunelux"
 UYUM_SERVISI = "tunelux-tailscale-uyum.service"
 EKLENTI = "tunelux@abdullahnil.github.io"   # GNOME Shell üst çubuk göstergesi
@@ -25,6 +25,8 @@ VARSAYILAN_AYAR = {
     "tek_vpn": True,        # bir VPN açılınca diğerleri kapansın mı
     "windscribe_konum": "", # boşsa Windscribe'ın son kullandığı konum
     "son_wg": "",           # dash'teki "WireGuard aç/kapat" kısayolunun kullanacağı bağlantı
+    "son_vpn": "",          # "windscribe" | "wg": güç düğmesi her şey kapalıyken bunu açar
+    "panel_gorunum": "simge",  # üst çubuk göstergesi: "simge" (sade simgeler) | "yazi" (WS, WG)
     "wg": {},               # bağlantı adı → {"dns": seçim, "nextdns": profil, "ozel": "1.1.1.1 ...", "dot": bool}
 }
 

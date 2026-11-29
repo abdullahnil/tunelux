@@ -9,6 +9,7 @@
   tunelux wg down NAME             Turn a WireGuard connection off
   tunelux wg toggle [NAME]         Turn a connection on/off (default: the last one used)
   tunelux wg import FILE.conf      Add a WireGuard connection
+  tunelux on                       Turn the last used VPN on
   tunelux off                      Turn every VPN off
   tunelux tray                     Show the top bar icon
 
@@ -57,6 +58,12 @@ def main() -> int:
         elif komut == "wg" and arg[1:2] == ["toggle"]:
             ad, acik = islemler.wg_degistir(arg[2] if len(arg) > 2 else "")
             mesaj = (_("{name} is on") if acik else _("{name} is off")).format(name=ad)
+            print(mesaj)
+            if bildir:
+                _bildir(mesaj)
+        elif komut == "on":
+            ad = islemler.son_kullanilani_ac()
+            mesaj = _("{name} is turning on…").format(name=ad)
             print(mesaj)
             if bildir:
                 _bildir(mesaj)
