@@ -21,7 +21,7 @@
 | **WireGuard** | `.conf` dosyalarını (kendi sunucun, Windscribe/Mullvad/Proton yapılandırma üreticileri, AmneziaVPN'in WireGuard dışa aktarımı) NetworkManager'a ekler. Her bağlantının bir aç/kapa düğmesi ve DNS seçimi olur. |
 | **DNS** | Bağlantı dosyasındaki, Cloudflare, Quad9, Google, AdGuard, Mullvad, NextDNS (profil kimliğinle) ya da kendi sunucuların; istersen DNS over TLS ile şifreli. Kayıtlı `.conf` dosyasındaki `DNS =` satırı da buna göre yeniden yazılır, yani dışa aktarılan dosya her zaman kullanılanla aynıdır. |
 | **Tailscale** | Küçük bir sistem servisi, başka bir VPN bütün trafiği kendi tüneline gönderirken Tailscale cihazlarına erişimi korur. Yalnızca Tailscale'in kendi adresleri etkilenir; geri kalan her şey VPN'den gider. |
-| **Üst çubuk göstergesi** | GNOME'da küçük bir eklenti üst çubukta diğer eklentilerinin yanına bir kapsül koyar: **[ WS ][ ⏻ ][ WG ]**. WS'ye ya da WG'ye sol tıklayınca Windscribe ya da WireGuard (son kullanılan bağlantı) açılıp kapanır; güç düğmesi her şeyi kapatır, her şey kapalıyken son kullanılan VPN'i açar. Açık olan VPN vurgulanır. Sağ tık, her bağlantı için aç/kapa düğmesi olan menüyü açar. Varsayılan olarak sade simgeler; istersen *WS* / *WG* yazısı (Tercihler → Üst çubuk görünümü). Diğer masaüstlerinde bunun yerine tepsi simgesi çıkar. |
+| **Üst çubuk göstergesi** | GNOME'da küçük bir eklenti üst çubukta diğer eklentilerinin yanına bir kapsül koyar: **[ WS ][ ⏻ ][ WG ]**. WS'ye ya da WG'ye sol tıklayınca Windscribe ya da WireGuard (son kullanılan bağlantı) açılıp kapanır; güç düğmesi her şeyi kapatır, her şey kapalıyken son kullanılan VPN'i açar. Açık olan VPN vurgulanır. Sağ tık, her bağlantı için aç/kapa düğmesi olan menüyü açar. Varsayılan olarak sade simgeler; istersen *WS* / *WG* yazısı ya da en az yer kaplayan, tıklayınca menüyü açan tek tünel simgesi (Tercihler → Üst çubuk görünümü). Diğer masaüstlerinde bunun yerine tepsi simgesi çıkar. |
 | **Uyarı** | Tunelux'un yönetmediği bir VPN açıksa (Mullvad, Proton VPN, NordVPN, OpenVPN …) Tunelux bunu söyler: aynı anda iki VPN trafiğini karıştırabilir. |
 | **Dash kısayolları** | Dash'te ya da görev çubuğunda Tunelux'a sağ tıkla: *Windscribe aç/kapat*, *WireGuard aç/kapat* (son kullanılan bağlantı) ve *Bütün VPN'leri kapat*; her biri sonucu bildirimle gösterir. |
 
@@ -33,13 +33,13 @@ trafiği isteyen iki tünel yönlendirmede birbiriyle çakışır. Bu, Tercihler
 ### Fedora / RHEL (.rpm)
 
 ```sh
-sudo dnf install ./tunelux-0.4.0-1.noarch.rpm
+sudo dnf install ./tunelux-0.4.1-1.noarch.rpm
 ```
 
 ### Debian / Ubuntu (.deb)
 
 ```sh
-sudo apt install ./tunelux_0.4.0_all.deb
+sudo apt install ./tunelux_0.4.1_all.deb
 ```
 
 Paket `tunelux-tailscale-uyum.service` servisini açar. Tailscale çalışmıyorsa hiçbir şey yapmaz.

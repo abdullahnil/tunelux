@@ -511,7 +511,8 @@ class Uygulama(Adw.Application):
         tek = Adw.SwitchRow(title=_("One VPN at a time"),
                             subtitle=_("Turning a VPN on turns the others off"), active=ayar["tek_vpn"])
         tepsi = Adw.SwitchRow(title=_("Top bar icon"), active=ayar["tepsi"])
-        gorunumler = [("simge", _("Simple icons")), ("yazi", _("Text (WS, WG)"))]
+        gorunumler = [("simge", _("Simple icons")), ("yazi", _("Text (WS, WG)")),
+                      ("tek", _("Single icon (menu on click)"))]
         panel = Adw.ComboRow(title=_("Top bar look"), subtitle=_("For the GNOME top bar indicator"),
                              model=Gtk.StringList.new([ad for _k, ad in gorunumler]))
         panel.set_selected(next((i for i, (k, _a) in enumerate(gorunumler) if k == ayar.get("panel_gorunum")), 0))

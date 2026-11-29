@@ -58,6 +58,9 @@ systemctl daemon-reload >/dev/null 2>&1 || :
 /usr/share/gnome-shell/extensions/tunelux@abdullahnil.github.io/
 
 %changelog
+* Sun Nov 29 2026 abdullahnil - 0.4.1-1
+- The original single tunnel icon is back as a third top bar look (Preferences → Top bar look)
+
 * Sun Nov 29 2026 abdullahnil - 0.4.0-1
 - Top bar pill [ WS ][ power ][ WG ]: left click turns Windscribe / WireGuard on and off,
   power turns everything off (or the last used VPN on); right click opens the menu

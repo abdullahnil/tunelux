@@ -121,6 +121,7 @@ TR = {
     "For the GNOME top bar indicator": "GNOME üst çubuk göstergesi için",
     "Simple icons": "Sade simgeler",
     "Text (WS, WG)": "Yazı (WS, WG)",
+    "Single icon (menu on click)": "Tek simge (tıklayınca menü)",
     "{name} is turning on…": "{name} açılıyor…",
 
     # tepsi

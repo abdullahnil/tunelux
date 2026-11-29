@@ -7,6 +7,9 @@
 //   left click ⏻   → everything off; when everything is off, the last used VPN on
 //   right click    → the full menu
 //
+// The "tek" look is the original single tunnel icon (a lock while a VPN is on); there
+// any click opens the menu.
+//
 // Performance rule: nothing runs on a timer. The state comes from NetworkManager's own
 // signals (a tunnel appears or disappears, a connection is added); the `tunelux`
 // command runs only when the menu is opened or a part is clicked. A process spawned
@@ -103,12 +106,15 @@ class TuneluxGosterge extends PanelMenu.Button {
         // açar: onu yalnızca sağ tuşa bağla. Daha eski sürümler vfunc_event kullanır (aşağıda).
         this._yeniShell = !!this._clickGesture;
         if (this._yeniShell) {
-            this._clickGesture.set_enabled(false);
             this._sagTik = new Clutter.ClickGesture({required_button: Clutter.BUTTON_SECONDARY});
             this._sagTik.set_recognize_on_press(true);
             this._sagTik.connect('recognize', () => this.menu.toggle());
             this.add_action(this._sagTik);
         }
+
+        // tek simge görünümü (ilk tasarım)
+        this._tekSimge = new St.Icon({gicon: this._simge('tunelux-kapali'), style_class: 'system-status-icon'});
+        this.add_child(this._tekSimge);
 
         this._kapsul = new St.BoxLayout({style_class: 'tunelux-kapsul', y_align: Clutter.ActorAlign.CENTER});
         this.add_child(this._kapsul);
@@ -160,9 +166,9 @@ class TuneluxGosterge extends PanelMenu.Button {
     }
 
     vfunc_event(event) {
-        if (this._yeniShell)
+        if (this._yeniShell || this._tek)
             return super.vfunc_event(event);
-        // GNOME 46/47: üst sınıf her basışta menüyü açar; yalnızca sağ tıkta aç
+        // GNOME 46/47 kapsül: üst sınıf her basışta menüyü açar; yalnızca sağ tıkta aç
         if (event.type() === Clutter.EventType.BUTTON_PRESS && event.get_button() === Clutter.BUTTON_SECONDARY) {
             this.menu.toggle();
             return Clutter.EVENT_STOP;
@@ -179,6 +185,15 @@ class TuneluxGosterge extends PanelMenu.Button {
     }
 
     _gorunumuKur() {
+        this._tek = this._ayar.panel_gorunum === 'tek';
+        this._tekSimge.visible = this._tek;
+        this._kapsul.visible = !this._tek;
+        this.track_hover = this._tek;   // tek simgede vurgu düğmenin tamamında
+        if (this._yeniShell) {
+            // tek simge: her tık menüyü açar; kapsül: sol tık parçalara, sağ tık menüye
+            this._clickGesture.set_enabled(this._tek);
+            this._sagTik.set_enabled(!this._tek);
+        }
         const yazi = this._ayar.panel_gorunum === 'yazi';
         for (const [dugme, metin, simge] of [[this._ws, 'WS', 'tunelux-windscribe'], [this._wg, 'WG', 'tunelux-wireguard']]) {
             dugme.set_child(yazi
@@ -205,6 +220,7 @@ class TuneluxGosterge extends PanelMenu.Button {
         const wgAcik = this._nm.get_active_connections().some(a => bizimWireGuard(a.get_connection()));
         const wgVar = this._nm.get_connections().some(bizimWireGuard);
         this._herhangi = wsAcik || wgAcik;
+        this._tekSimge.gicon = this._simge(this._herhangi ? 'tunelux-acik' : 'tunelux-kapali');
 
         this._ws.visible = this._wsKurulu;
         this._wg.visible = wgVar;
