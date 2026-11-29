@@ -1,0 +1,517 @@
+"""Main window (GTK 4 + libadwaita)."""
+
+import subprocess
+import sys
+import threading
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
+
+from . import dns, islemler, ortak, tailscale, windscribe, wireguard  # noqa: E402
+from .ceviri import DIL_ADLARI, _  # noqa: E402
+from .ortak import KomutHatasi  # noqa: E402
+
+YENILEME_SN = 3
+
+
+def arka_planda(is_, bitince=None, hata=None):
+    """is_() iş parçacığında çalışır; sonucu ana döngüde bitince(sonuc) / hata(istisna) alır."""
+    def calis():
+        try:
+            sonuc = is_()
+        except Exception as e:   # noqa: BLE001 — her hata kullanıcıya gösterilir
+            if hata:
+                GLib.idle_add(hata, e)
+            return
+        if bitince:
+            GLib.idle_add(bitince, sonuc)
+    threading.Thread(target=calis, daemon=True).start()
+
+
+def _windscribe_alt_yazi(d: dict) -> str:
+    if not d.get("hazir"):
+        if d.get("hata") == "not-installed":
+            return _("Windscribe is not installed")
+        return _("The Windscribe app is not running")
+    if d["giris"] and d["giris"] != "Logged in":
+        return _("Log in to the Windscribe app first")
+    if d["durum"] == "bagli":
+        return _("Connected · {location} · {ip}").format(location=d["konum"], ip=d["ip"])
+    if d["durum"] == "baglaniyor":
+        return _("Connecting to {location}…").format(location=d["konum"])
+    if d["durum"] == "kesiliyor":
+        return _("Disconnecting…")
+    if d["durum"] == "hata":
+        return _("Error: {message}").format(message=d["hata"])
+    return _("Disconnected")
+
+
+def _dns_ozeti(b: dict) -> str:
+    if not b["dns"]:
+        return _("no DNS set")
+    sunucular = dns.duz(b["dns"])
+    sifreli = b["dot"] == "2" or any("#" in a for a in b["dns"])
+    metin = ", ".join(sunucular[:2]) + (" …" if len(sunucular) > 2 else "")
+    return _("DNS {servers} (encrypted)").format(servers=metin) if sifreli else _("DNS {servers}").format(servers=metin)
+
+
+class WgSatiri(Adw.ExpanderRow):
+    """One WireGuard connection: on/off switch, DNS choice, export and remove."""
+
+    def __init__(self, pencere, b: dict):
+        super().__init__(title=b["ad"])
+        self.pencere = pencere
+        self.ad = b["ad"]
+        self._sessiz = False
+
+        self.anahtar = Gtk.Switch(valign=Gtk.Align.CENTER)
+        self.anahtar.connect("notify::active", self._anahtar_degisti)
+        self.add_suffix(self.anahtar)
+
+        secim = wireguard.dns_secimi(self.ad)
+        self.dns_satiri = Adw.ComboRow(title=_("DNS"),
+                                       model=Gtk.StringList.new([dns.secim_adi(k) for k in dns.SECIMLER]))
+        self.dns_satiri.set_selected(dns.SECIMLER.index(secim.get("dns", "dosya"))
+                                     if secim.get("dns") in dns.SECIMLER else 0)
+        if secim.get("ozgun_dns"):
+            self.dns_satiri.set_subtitle(_("File: {servers}").format(servers=", ".join(secim["ozgun_dns"])))
+        self.dns_satiri.connect("notify::selected", self._dns_secildi)
+        self.add_row(self.dns_satiri)
+
+        self.nextdns = Adw.EntryRow(title=_("NextDNS profile ID"), text=secim.get("nextdns", ""),
+                                    show_apply_button=True)
+        self.nextdns.connect("apply", lambda *_a: self._uygula())
+        self.add_row(self.nextdns)
+
+        self.ozel = Adw.EntryRow(title=_("DNS servers (space separated, address#name for DoT)"),
+                                 text=secim.get("ozel", ""), show_apply_button=True)
+        self.ozel.connect("apply", lambda *_a: self._uygula())
+        self.add_row(self.ozel)
+
+        self.dot = Adw.SwitchRow(title=_("Encrypted DNS (DNS over TLS)"),
+                                 subtitle=_("Queries are encrypted even inside the tunnel"),
+                                 active=bool(secim.get("dot", True)))
+        self.dot.connect("notify::active", lambda *_a: self._uygula())
+        self.add_row(self.dot)
+
+        islem = Adw.ActionRow(title=_("Connection file"))
+        disa = Gtk.Button(label=_("Export…"), valign=Gtk.Align.CENTER)
+        disa.set_sensitive(b["dosya"] is not None)
+        if b["dosya"] is None:
+            islem.set_subtitle(_("Added outside Tunelux; DNS is changed in NetworkManager only"))
+        disa.connect("clicked", lambda *_a: self._disa_aktar())
+        sil = Gtk.Button(label=_("Remove"), valign=Gtk.Align.CENTER, css_classes=["destructive-action"])
+        sil.connect("clicked", lambda *_a: self._sil())
+        islem.add_suffix(disa)
+        islem.add_suffix(sil)
+        self.add_row(islem)
+
+        self._gorunurlugu_ayarla()
+        self.guncelle(b)
+
+    def _secili(self) -> str:
+        return dns.SECIMLER[self.dns_satiri.get_selected()]
+
+    def _gorunurlugu_ayarla(self):
+        secili = self._secili()
+        self.nextdns.set_visible(secili == "nextdns")
+        self.ozel.set_visible(secili == "ozel")
+        self.dot.set_visible(secili != "dosya")
+
+    def guncelle(self, b: dict):
+        self._sessiz = True
+        self.anahtar.set_active(b["aktif"])
+        self._sessiz = False
+        durum = _("Connected") if b["aktif"] else _("Off")
+        self.set_subtitle(f"{durum} · {_dns_ozeti(b)}")
+
+    def _anahtar_degisti(self, anahtar, _p):
+        if self._sessiz:
+            return
+        acik = anahtar.get_active()
+        anahtar.set_sensitive(False)
+        self.set_subtitle(_("Connecting…") if acik else _("Disconnecting…"))
+        arka_planda(lambda: islemler.wg_ac(self.ad) if acik else islemler.wg_kapat(self.ad),
+                    lambda _s: self._bitti(), self._hata)
+
+    def _bitti(self):
+        self.anahtar.set_sensitive(True)
+        self.pencere.yenile()
+
+    def _hata(self, e):
+        self.anahtar.set_sensitive(True)
+        self.pencere.bildir(_("{name}: {message}").format(name=self.ad, message=e))
+        self.pencere.yenile()
+
+    def _dns_secildi(self, *_a):
+        self._gorunurlugu_ayarla()
+        secili = self._secili()
+        if secili == "ozel" and not self.ozel.get_text().strip():
+            self.ozel.grab_focus()
+            return   # adres yazılıp uygula'ya basılınca uygulanır
+        self._uygula()
+
+    def _uygula(self):
+        secim = {"dns": self._secili(), "nextdns": self.nextdns.get_text().strip(),
+                 "ozel": self.ozel.get_text().strip(), "dot": self.dot.get_active()}
+        if secim["dns"] == "ozel":
+            try:
+                dns.adresleri_ayikla(secim["ozel"])
+            except ValueError:
+                self.pencere.bildir(_("Enter valid IP addresses, for example: 1.1.1.1 9.9.9.9"))
+                return
+        arka_planda(lambda: wireguard.dns_ayarla(self.ad, secim),
+                    lambda adresler: (self.pencere.bildir(
+                        _("{name}: DNS set to {servers}").format(name=self.ad, servers=", ".join(dns.duz(adresler))
+                                                                  or _("none"))), self.pencere.yenile()),
+                    self._hata)
+
+    def _disa_aktar(self):
+        secici = Gtk.FileDialog(title=_("Export connection file"), initial_name=f"{self.ad}.conf")
+        secici.save(self.pencere, None, self._disa_aktar_bitti)
+
+    def _disa_aktar_bitti(self, secici, sonuc):
+        try:
+            dosya = secici.save_finish(sonuc)
+        except GLib.Error:
+            return
+        try:
+            wireguard.disa_aktar(self.ad, dosya.get_path())
+            self.pencere.bildir(_("Saved. The file contains the private key; keep it safe."))
+        except OSError as e:
+            self.pencere.bildir(str(e))
+
+    def _sil(self):
+        soru = Adw.AlertDialog(heading=_("Remove {name}?").format(name=self.ad),
+                               body=_("The connection and its saved file are deleted. "
+                                      "You can import the .conf file again later."))
+        soru.add_response("vazgec", _("Cancel"))
+        soru.add_response("sil", _("Remove"))
+        soru.set_response_appearance("sil", Adw.ResponseAppearance.DESTRUCTIVE)
+        soru.connect("response", lambda _d, yanit: yanit == "sil" and arka_planda(
+            lambda: wireguard.sil(self.ad), lambda _s: self.pencere.yenile(tam=True), self._hata))
+        soru.present(self.pencere)
+
+
+class Pencere(Adw.ApplicationWindow):
+    def __init__(self, uygulama):
+        super().__init__(application=uygulama, title="Tunelux", default_width=480, default_height=720)
+        self._sessiz = False
+        self._wg_satirlari: dict[str, WgSatiri] = {}
+        self._yenileniyor = False
+        self._konumlar: list[dict] = []
+
+        ust = Adw.HeaderBar()
+        menu = Gio.Menu()
+        menu.append(_("Preferences"), "app.tercihler")
+        menu.append(_("About Tunelux"), "app.hakkinda")
+        ust.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu,
+                                    tooltip_text=_("Main menu")))
+
+        self.bildirimler = Adw.ToastOverlay()
+        sayfa = Adw.PreferencesPage()
+        self.bildirimler.set_child(sayfa)
+        govde = Adw.ToolbarView()
+        govde.add_top_bar(ust)
+        govde.set_content(self.bildirimler)
+        self.set_content(govde)
+
+        # ---------- Windscribe ----------
+        grup = Adw.PreferencesGroup(title="Windscribe",
+                                    description=_("Turns the official Windscribe app's VPN on and off"))
+        self.ws_satiri = Adw.ActionRow(title=_("Windscribe VPN"), subtitle=_("Checking…"))
+        self.ws_anahtar = Gtk.Switch(valign=Gtk.Align.CENTER, sensitive=False)
+        self.ws_anahtar.connect("notify::active", self._ws_anahtar)
+        self.ws_satiri.add_suffix(self.ws_anahtar)
+        self.ws_satiri.set_activatable_widget(self.ws_anahtar)
+        grup.add(self.ws_satiri)
+        self.konum_satiri = Adw.ComboRow(title=_("Location"), enable_search=True,
+                                         model=Gtk.StringList.new([_("Last used")]))
+        self.konum_satiri.set_expression(Gtk.PropertyExpression.new(Gtk.StringObject, None, "string"))
+        self.konum_satiri.connect("notify::selected", self._konum_secildi)
+        grup.add(self.konum_satiri)
+        sayfa.add(grup)
+
+        # ---------- WireGuard ----------
+        self.wg_grubu = Adw.PreferencesGroup(
+            title="WireGuard", description=_("Your own server or a provider's .conf files, with your choice of DNS"))
+        ekle = Gtk.Button(icon_name="list-add-symbolic", tooltip_text=_("Import a .conf file"),
+                          css_classes=["flat"], valign=Gtk.Align.CENTER)
+        ekle.connect("clicked", lambda *_a: self._ice_aktar())
+        self.wg_grubu.set_header_suffix(ekle)
+        self.wg_bos = Adw.ActionRow(title=_("No WireGuard connections yet"),
+                                    subtitle=_("Import a .conf file from your VPN provider or your own server "
+                                               "with the + button"))
+        self.wg_grubu.add(self.wg_bos)
+        sayfa.add(self.wg_grubu)
+
+        # ---------- Tailscale ----------
+        grup = Adw.PreferencesGroup(title="Tailscale")
+        self.ts_satiri = Adw.ActionRow(title=_("Tailscale"), subtitle=_("Checking…"))
+        grup.add(self.ts_satiri)
+        self.uyum_satiri = Adw.SwitchRow(
+            title=_("Keep Tailscale reachable while a VPN is on"),
+            subtitle=_("Tailscale devices go through Tailscale; everything else through the VPN"))
+        self.uyum_satiri.connect("notify::active", self._uyum_degisti)
+        grup.add(self.uyum_satiri)
+        sayfa.add(grup)
+
+        self.yenile(tam=True)
+        self._konumlari_yukle()
+        GLib.timeout_add_seconds(YENILEME_SN, self._zamanli)
+
+    # ---------- genel ----------
+
+    def bildir(self, metin: str):
+        self.bildirimler.add_toast(Adw.Toast(title=GLib.markup_escape_text(str(metin)), timeout=4))
+
+    def _zamanli(self):
+        if self.get_visible():
+            self.yenile()
+        return GLib.SOURCE_CONTINUE
+
+    def yenile(self, tam=False):
+        if self._yenileniyor:
+            return
+        self._yenileniyor = True
+
+        def topla():
+            ws = windscribe.durum() if windscribe.kurulu() else {"hazir": False, "hata": "not-installed"}
+            wg, wg_hata = [], ""
+            if wireguard.nm_var():
+                try:
+                    wg = wireguard.baglantilar()
+                except KomutHatasi as e:
+                    wg_hata = str(e)
+            ts = tailscale.durum()
+            uyum = (tailscale.uyum_kurulu(), tailscale.uyum_aktif())
+            return ws, wg, wg_hata, ts, uyum
+
+        def bitti(veri):
+            self._yenileniyor = False
+            self._goster(*veri, tam=tam)
+
+        def hata(e):
+            self._yenileniyor = False
+            self.bildir(e)
+
+        arka_planda(topla, bitti, hata)
+
+    def _goster(self, ws, wg, wg_hata, ts, uyum, tam=False):
+        # Windscribe
+        self._sessiz = True
+        self.ws_satiri.set_subtitle(_windscribe_alt_yazi(ws))
+        hazir = ws.get("hazir") and ws.get("giris") == "Logged in"
+        if not self._ws_bekliyor:
+            self.ws_anahtar.set_sensitive(bool(hazir))
+            self.ws_anahtar.set_active(ws.get("durum") in ("bagli", "baglaniyor"))
+        self.konum_satiri.set_sensitive(bool(hazir))
+        self._sessiz = False
+
+        # WireGuard
+        if not wireguard.nm_var():
+            self.wg_bos.set_title(_("NetworkManager is needed for WireGuard connections"))
+        elif wg_hata:
+            self.wg_bos.set_subtitle(wg_hata)
+        adlar = [b["ad"] for b in wg]
+        if tam or adlar != list(self._wg_satirlari):
+            for satir in self._wg_satirlari.values():
+                self.wg_grubu.remove(satir)
+            self._wg_satirlari = {}
+            for b in wg:
+                satir = WgSatiri(self, b)
+                self._wg_satirlari[b["ad"]] = satir
+                self.wg_grubu.add(satir)
+        else:
+            for b in wg:
+                if self._wg_satirlari[b["ad"]].anahtar.get_sensitive():
+                    self._wg_satirlari[b["ad"]].guncelle(b)
+        self.wg_bos.set_visible(not wg)
+
+        # Tailscale
+        if ts.get("hata") == "not-installed":
+            self.ts_satiri.set_subtitle(_("Tailscale is not installed"))
+        elif ts["calisiyor"]:
+            self.ts_satiri.set_subtitle(_("Connected as {name} · {online} of {total} devices online").format(
+                name=ts["ad"], online=ts["cevrimici"], total=ts["toplam"]))
+        else:
+            self.ts_satiri.set_subtitle(_("Not connected ({state})").format(state=ts["hata"] or "?"))
+        kurulu, aktif = uyum
+        self._sessiz = True
+        self.uyum_satiri.set_sensitive(kurulu and not self._uyum_bekliyor)
+        if not self._uyum_bekliyor:
+            self.uyum_satiri.set_active(aktif)
+        if not kurulu:
+            self.uyum_satiri.set_subtitle(_("The helper service is not installed (it comes with the Tunelux package)"))
+        self._sessiz = False
+
+    _ws_bekliyor = False
+    _uyum_bekliyor = False
+
+    # ---------- Windscribe ----------
+
+    def _ws_anahtar(self, anahtar, _p):
+        if self._sessiz:
+            return
+        acik = anahtar.get_active()
+        self._ws_bekliyor = True
+        anahtar.set_sensitive(False)
+        self.ws_satiri.set_subtitle(_("Connecting…") if acik else _("Disconnecting…"))
+
+        def bitti(_s):
+            # bağlanma isteği beklemeden döner; birkaç saniye sonra anahtarı yeniden serbest bırak
+            GLib.timeout_add_seconds(4 if acik else 1, self._ws_serbest)
+
+        def hata(e):
+            self._ws_serbest()
+            self.bildir(_("Windscribe: {message}").format(message=e))
+
+        arka_planda(islemler.windscribe_ac if acik else islemler.windscribe_kapat, bitti, hata)
+
+    def _ws_serbest(self):
+        self._ws_bekliyor = False
+        self.yenile()
+        return GLib.SOURCE_REMOVE
+
+    def _konumlari_yukle(self):
+        if not windscribe.kurulu():
+            return
+
+        def bitti(liste):
+            self._konumlar = [k for k in liste if k["kullanilabilir"]]
+            secili = ortak.ayar_oku().get("windscribe_konum", "")
+            adlar = [_("Last used"), _("Best location")] + [f"{k['etiket']} ({k['bolge']})" for k in self._konumlar]
+            self._sessiz = True
+            self.konum_satiri.set_model(Gtk.StringList.new(adlar))
+            sira = 1 if secili == "best" else next(
+                (i + 2 for i, k in enumerate(self._konumlar) if k["takma"] == secili), 0)
+            self.konum_satiri.set_selected(sira)
+            self._sessiz = False
+
+        arka_planda(windscribe.konumlar, bitti, lambda e: None)
+
+    def _konum_secildi(self, satir, _p):
+        if self._sessiz:
+            return
+        sira = satir.get_selected()
+        konum = "" if sira == 0 else "best" if sira == 1 else self._konumlar[sira - 2]["takma"]
+        ayar = ortak.ayar_oku()
+        ayar["windscribe_konum"] = konum
+        ortak.ayar_yaz(ayar)
+        # bağlıysa yeni konuma geç
+        if self.ws_anahtar.get_active() and konum:
+            self._ws_bekliyor = True
+            self.ws_anahtar.set_sensitive(False)
+            self.ws_satiri.set_subtitle(_("Switching location…"))
+            arka_planda(lambda: islemler.windscribe_ac(konum),
+                        lambda _s: GLib.timeout_add_seconds(4, self._ws_serbest),
+                        lambda e: (self._ws_serbest(), self.bildir(e)))
+
+    # ---------- WireGuard ----------
+
+    def _ice_aktar(self):
+        suzgec = Gtk.FileFilter(name=_("WireGuard configuration (*.conf)"))
+        suzgec.add_pattern("*.conf")
+        suzgecler = Gio.ListStore.new(Gtk.FileFilter)
+        suzgecler.append(suzgec)
+        secici = Gtk.FileDialog(title=_("Import WireGuard connection"), filters=suzgecler)
+        secici.open(self, None, self._ice_aktar_bitti)
+
+    def _ice_aktar_bitti(self, secici, sonuc):
+        try:
+            dosya = secici.open_finish(sonuc)
+        except GLib.Error:
+            return
+
+        def bitti(bilgi):
+            mesaj = _("{name} added").format(name=bilgi["ad"])
+            if bilgi["yok_sayilan"]:
+                mesaj += " · " + _("ignored: {keys}").format(keys=", ".join(bilgi["yok_sayilan"]))
+            self.bildir(mesaj)
+            self.yenile(tam=True)
+
+        arka_planda(lambda: wireguard.ice_aktar(dosya.get_path()), bitti,
+                    lambda e: self.bildir(_("Could not import: {message}").format(message=e)))
+
+    # ---------- Tailscale ----------
+
+    def _uyum_degisti(self, satir, _p):
+        if self._sessiz:
+            return
+        self._uyum_bekliyor = True
+        satir.set_sensitive(False)
+
+        def son(_x=None):
+            self._uyum_bekliyor = False
+            self.yenile()
+
+        arka_planda(lambda: tailscale.uyum_ayarla(satir.get_active()), son,
+                    lambda e: (son(), self.bildir(e)))
+
+
+class Uygulama(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id=ortak.UYGULAMA_KIMLIGI, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+        self.pencere = None
+        for ad, islev in (("tercihler", self._tercihler), ("hakkinda", self._hakkinda)):
+            eylem = Gio.SimpleAction.new(ad, None)
+            eylem.connect("activate", lambda *_a, f=islev: f())
+            self.add_action(eylem)
+
+    def do_activate(self):
+        if self.pencere is None:
+            self.pencere = Pencere(self)
+        self.pencere.present()
+        tepsiyi_baslat()
+
+    def _tercihler(self):
+        ayar = ortak.ayar_oku()
+        pencere = Adw.PreferencesDialog(title=_("Preferences"))
+        sayfa = Adw.PreferencesPage()
+        grup = Adw.PreferencesGroup()
+
+        tek = Adw.SwitchRow(title=_("One VPN at a time"),
+                            subtitle=_("Turning a VPN on turns the others off"), active=ayar["tek_vpn"])
+        tepsi = Adw.SwitchRow(title=_("Top bar icon"), active=ayar["tepsi"])
+        dil = Adw.ComboRow(title=_("Language"), subtitle=_("Takes effect after restarting Tunelux"),
+                           model=Gtk.StringList.new([_(ad) for _k, ad in DIL_ADLARI]))
+        dil.set_selected(next((i for i, (k, _a) in enumerate(DIL_ADLARI) if k == ayar["dil"]), 0))
+
+        def kaydet(*_a):
+            a = ortak.ayar_oku()
+            a["tek_vpn"] = tek.get_active()
+            a["tepsi"] = tepsi.get_active()
+            a["dil"] = DIL_ADLARI[dil.get_selected()][0]
+            ortak.ayar_yaz(a)
+            if a["tepsi"]:
+                tepsiyi_baslat()
+
+        for satir in (tek, tepsi):
+            satir.connect("notify::active", kaydet)
+            grup.add(satir)
+        dil.connect("notify::selected", kaydet)
+        grup.add(dil)
+        sayfa.add(grup)
+        pencere.add(sayfa)
+        pencere.present(self.pencere)
+
+    def _hakkinda(self):
+        Adw.AboutDialog(application_name="Tunelux", application_icon=ortak.UYGULAMA_KIMLIGI,
+                        version=ortak.SURUM, developer_name="abdullahnil",
+                        website="https://github.com/abdullahnil/tunelux",
+                        issue_url="https://github.com/abdullahnil/tunelux/issues",
+                        comments=_("One switchboard for Windscribe, WireGuard and Tailscale"),
+                        license_type=Gtk.License.MIT_X11).present(self.pencere)
+
+
+def tepsiyi_baslat():
+    if ortak.ayar_oku().get("tepsi", True):
+        subprocess.Popen([sys.executable, "-P", "-m", "tunelux", "tray"], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def main() -> int:
+    return Uygulama().run([sys.argv[0]])

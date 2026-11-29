@@ -1,0 +1,80 @@
+"""Uygulama, tepsi simgesi ve komut satırının ortak kullandığı ayarlar ve yardımcılar."""
+
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+SURUM = "0.1.0"
+UYGULAMA_KIMLIGI = "io.github.abdullahnil.Tunelux"
+UYUM_SERVISI = "tunelux-tailscale-uyum.service"
+
+_config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+_state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+
+AYAR_DOSYASI = _config / "tunelux" / "ayar.json"
+WG_KLASORU = _config / "tunelux" / "wireguard"     # içe aktarılan .conf dosyalarının kopyaları
+DURUM_KLASORU = _state / "tunelux"
+
+VARSAYILAN_AYAR = {
+    "dil": "auto",          # "auto" | "en" | "tr"
+    "tepsi": True,          # üst çubukta simge gösterilsin mi
+    "tek_vpn": True,        # bir VPN açılınca diğerleri kapansın mı
+    "windscribe_konum": "", # boşsa Windscribe'ın son kullandığı konum
+    "wg": {},               # bağlantı adı → {"dns": seçim, "nextdns": profil, "ozel": "1.1.1.1 ...", "dot": bool}
+}
+
+
+def _atomik_yaz(dosya: Path, veri, kip: int = 0o644) -> None:
+    dosya.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", dir=dosya.parent, delete=False, encoding="utf-8") as f:
+        if isinstance(veri, str):
+            f.write(veri)
+        else:
+            json.dump(veri, f, ensure_ascii=False, indent=2)
+        gecici = f.name
+    os.chmod(gecici, kip)
+    os.replace(gecici, dosya)
+
+
+def ayar_oku() -> dict:
+    ayar = json.loads(json.dumps(VARSAYILAN_AYAR))
+    try:
+        ayar.update(json.loads(AYAR_DOSYASI.read_text(encoding="utf-8")))
+    except (FileNotFoundError, json.JSONDecodeError):
+        pass
+    return ayar
+
+
+def ayar_yaz(ayar: dict) -> None:
+    _atomik_yaz(AYAR_DOSYASI, ayar)
+
+
+def dosya_yaz_gizli(dosya: Path, metin: str) -> None:
+    """Özel anahtar içeren dosyaları yalnızca kullanıcının okuyabileceği şekilde yazar."""
+    dosya.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    _atomik_yaz(dosya, metin, kip=0o600)
+
+
+class KomutHatasi(RuntimeError):
+    pass
+
+
+def calistir(komut: list[str], zaman_asimi: float = 30) -> str:
+    """Komutu çalıştırır, çıktısını döndürür; başarısız olursa KomutHatasi fırlatır."""
+    try:
+        r = subprocess.run(komut, capture_output=True, text=True, timeout=zaman_asimi)
+    except FileNotFoundError:
+        raise KomutHatasi(f"{komut[0]}: not found") from None
+    except subprocess.TimeoutExpired:
+        raise KomutHatasi(f"{' '.join(komut[:2])}: timed out") from None
+    if r.returncode != 0:
+        mesaj = (r.stderr or r.stdout).strip().splitlines()
+        raise KomutHatasi(mesaj[-1] if mesaj else f"{komut[0]} exited with {r.returncode}")
+    return r.stdout
+
+
+def var_mi(program: str) -> bool:
+    return shutil.which(program) is not None

@@ -1,0 +1,62 @@
+Name:           tunelux
+Version:        %{surum}
+Release:        1%{?dist}
+Summary:        VPN switchboard: Windscribe on/off, WireGuard with your choice of DNS, Tailscale side by side
+License:        MIT
+URL:            https://github.com/abdullahnil/tunelux
+BuildArch:      noarch
+
+Requires:       python3
+Requires:       python3-gobject
+Requires:       gtk4
+Requires:       libadwaita >= 1.5
+Requires:       NetworkManager
+Requires:       nftables
+Requires:       iproute
+Requires:       polkit
+Recommends:     libappindicator-gtk3
+Recommends:     (gnome-shell-extension-appindicator if gnome-shell)
+
+%description
+Tunelux turns the official Windscribe app's VPN on and off, manages WireGuard
+connections through NetworkManager with a DNS of your choice (Cloudflare, Quad9,
+NextDNS, AdGuard, your own, encrypted with DNS over TLS), and keeps Tailscale
+devices reachable while a VPN is on.
+
+%install
+cp -a %{kaynak}/. %{buildroot}/
+
+%post
+systemctl daemon-reload >/dev/null 2>&1 || :
+if [ $1 -eq 1 ]; then
+    systemctl enable --now tunelux-tailscale-uyum.service >/dev/null 2>&1 || :
+else
+    systemctl try-restart tunelux-tailscale-uyum.service >/dev/null 2>&1 || :
+fi
+
+%preun
+if [ $1 -eq 0 ]; then
+    systemctl disable --now tunelux-tailscale-uyum.service >/dev/null 2>&1 || :
+fi
+
+%postun
+systemctl daemon-reload >/dev/null 2>&1 || :
+
+%files
+%license /usr/share/licenses/tunelux/LICENSE
+%doc /usr/share/doc/tunelux/README.md
+%doc /usr/share/doc/tunelux/README.tr.md
+/usr/bin/tunelux
+/usr/share/tunelux/
+/usr/libexec/tunelux/
+/usr/share/applications/io.github.abdullahnil.Tunelux.desktop
+/usr/share/icons/hicolor/scalable/apps/io.github.abdullahnil.Tunelux.svg
+/usr/share/icons/hicolor/symbolic/apps/io.github.abdullahnil.Tunelux-symbolic.svg
+/usr/share/icons/hicolor/symbolic/apps/io.github.abdullahnil.Tunelux-bagli-symbolic.svg
+%config(noreplace) /etc/xdg/autostart/io.github.abdullahnil.Tunelux.tray.desktop
+/usr/lib/systemd/system/tunelux-tailscale-uyum.service
+
+%changelog
+* Sun Nov 29 2026 abdullahnil - 0.1.0-1
+- First release: Windscribe on/off and location, WireGuard import with DNS choice
+  (DNS over TLS), Tailscale compatibility service, top bar icon

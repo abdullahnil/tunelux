@@ -1,0 +1,74 @@
+#!/bin/bash
+# Tunelux: keeps Tailscale reachable while another VPN (Windscribe, WireGuard,
+# AmneziaWG) is on. Runs as root from tunelux-tailscale-uyum.service.
+#
+# 1) Routing: traffic to Tailscale devices (the per-device routes in table 52) goes to
+#    Tailscale BEFORE the other VPN's "send everything into the tunnel" rules. VPNs add
+#    their rules in front when they connect, so this rule is moved back to the front.
+# 2) Windscribe's kill switch: allow only the tailscale0 interface (including the
+#    Tailscale DNS at 100.100.100.100). Windscribe rewrites its rules on every
+#    connection, so the allow rules are added again whenever they disappear.
+#
+# Only Tailscale's own addresses are affected; everything else still uses the VPN.
+
+set -u
+ETIKET="tunelux-tailscale"
+
+kurali_one_al() {   # $1: -4|-6  $2: Tailscale ağı
+    local aile=$1 hedef=$2 bizim enaz yeni
+    bizim=$(ip "$aile" rule show | awk -v h="to $hedef lookup 52" 'index($0,h){sub(":","",$1); print $1; exit}')
+    enaz=$(ip "$aile" rule show | awk -v h="to $hedef lookup 52" '!index($0,h){sub(":","",$1); if ($1>0) print $1}' | sort -n | head -1)
+    enaz=${enaz:-5200}
+    if [ -n "$bizim" ] && [ "$bizim" -lt "$enaz" ]; then
+        return
+    fi
+    [ -n "$bizim" ] && ip "$aile" rule del to "$hedef" lookup 52 priority "$bizim"
+    yeni=$(( enaz > 1 ? enaz - 1 : 1 ))
+    ip "$aile" rule add to "$hedef" lookup 52 priority "$yeni"
+}
+
+kurallari_kaldir() {
+    local aile hedef oncelik
+    for aile in -4 -6; do
+        [ "$aile" = -4 ] && hedef=100.64.0.0/10 || hedef=fd7a:115c:a1e0::/48
+        while oncelik=$(ip "$aile" rule show | awk -v h="to $hedef lookup 52" 'index($0,h){sub(":","",$1); print $1; exit}') && [ -n "$oncelik" ]; do
+            ip "$aile" rule del to "$hedef" lookup 52 priority "$oncelik" || break
+        done
+    done
+    if nft list table inet windscribe >/dev/null 2>&1; then
+        local zincir tutamac
+        for zincir in input output dnsleaks; do
+            nft -a list chain inet windscribe "$zincir" 2>/dev/null | grep "$ETIKET" | sed -n 's/.*# handle \([0-9]*\)$/\1/p' |
+                while read -r tutamac; do nft delete rule inet windscribe "$zincir" handle "$tutamac"; done
+        done
+    fi
+}
+
+windscribe_izni() {
+    nft list table inet windscribe >/dev/null 2>&1 || return 0
+    local zincir yon
+    for zincir in input output dnsleaks; do
+        nft list chain inet windscribe "$zincir" >/dev/null 2>&1 || continue
+        nft list chain inet windscribe "$zincir" | grep -q "$ETIKET" && continue
+        [ "$zincir" = input ] && yon=iifname || yon=oifname
+        nft insert rule inet windscribe "$zincir" "$yon" '"tailscale0"' accept comment "\"$ETIKET\""
+    done
+}
+
+uygula() {
+    ip link show tailscale0 >/dev/null 2>&1 || return 0
+    kurali_one_al -4 100.64.0.0/10
+    kurali_one_al -6 fd7a:115c:a1e0::/48
+    windscribe_izni
+}
+
+if [ "${1:-}" = "--kaldir" ]; then
+    kurallari_kaldir
+    exit 0
+fi
+
+while true; do
+    uygula
+    # a firewall change wakes us up at once; otherwise look again after 5 s
+    timeout 5 nft monitor rules 2>/dev/null | grep -m1 -q . || true
+done

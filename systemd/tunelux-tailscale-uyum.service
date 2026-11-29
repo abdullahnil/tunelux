@@ -1,0 +1,13 @@
+[Unit]
+Description=Tunelux: keep Tailscale reachable while another VPN is on
+After=tailscaled.service network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=@LIBEXECDIR@/tunelux-tailscale-uyum
+ExecStopPost=@LIBEXECDIR@/tunelux-tailscale-uyum --kaldir
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

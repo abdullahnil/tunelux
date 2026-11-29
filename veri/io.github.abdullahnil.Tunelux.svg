@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="zemin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b5fd9"/>
+      <stop offset="1" stop-color="#1b3a8c"/>
+    </linearGradient>
+    <linearGradient id="ic" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d1b40"/>
+      <stop offset="1" stop-color="#16295c"/>
+    </linearGradient>
+    <filter id="golge" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="0.25"/>
+    </filter>
+  </defs>
+  <rect x="10" y="10" width="108" height="108" rx="26" fill="url(#zemin)" filter="url(#golge)"/>
+
+  <!-- tunnel: three arches getting smaller toward the inside -->
+  <path d="M22 104 V66 A42 42 0 0 1 106 66 V104 Z" fill="#ffffff" opacity="0.18"/>
+  <path d="M30 104 V68 A34 34 0 0 1 98 68 V104 Z" fill="#ffffff" opacity="0.22"/>
+  <path d="M38 104 V70 A26 26 0 0 1 90 70 V104 Z" fill="url(#ic)"/>
+  <!-- light at the end of the tunnel -->
+  <ellipse cx="64" cy="76" rx="9" ry="10" fill="#7fe3c4" opacity="0.9"/>
+  <ellipse cx="64" cy="76" rx="16" ry="17" fill="#7fe3c4" opacity="0.18"/>
+
+  <!-- Tux at the tunnel mouth -->
+  <g transform="translate(0 2)">
+    <ellipse cx="64" cy="88" rx="10" ry="13" fill="#232629"/>
+    <ellipse cx="54.5" cy="90" rx="3" ry="7" transform="rotate(18 54.5 90)" fill="#232629"/>
+    <ellipse cx="73.5" cy="90" rx="3" ry="7" transform="rotate(-18 73.5 90)" fill="#232629"/>
+    <ellipse cx="64" cy="92" rx="7" ry="9" fill="#ffffff"/>
+    <circle cx="64" cy="76" r="7.6" fill="#232629"/>
+    <ellipse cx="61.2" cy="75" rx="2.3" ry="2.9" fill="#ffffff"/>
+    <ellipse cx="66.8" cy="75" rx="2.3" ry="2.9" fill="#ffffff"/>
+    <circle cx="61.7" cy="75.6" r="1.1" fill="#232629"/>
+    <circle cx="66.3" cy="75.6" r="1.1" fill="#232629"/>
+    <path d="M60.2 79.2 Q64 77.2 67.8 79.2 Q64 82.8 60.2 79.2 Z" fill="#f5a623"/>
+    <ellipse cx="59" cy="101" rx="5" ry="2.3" fill="#f5a623"/>
+    <ellipse cx="69" cy="101" rx="5" ry="2.3" fill="#f5a623"/>
+  </g>
+  <!-- road -->
+  <rect x="22" y="104" width="84" height="4" rx="2" fill="#ffffff" opacity="0.35"/>
+</svg>

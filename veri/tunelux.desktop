@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Tunelux
+GenericName=VPN Switchboard
+GenericName[tr]=VPN Kontrol Paneli
+Comment=Turn Windscribe and WireGuard on and off, choose DNS, keep Tailscale working
+Comment[tr]=Windscribe ve WireGuard'ı aç/kapat, DNS seç, Tailscale'i çalışır tut
+Exec=tunelux
+Icon=io.github.abdullahnil.Tunelux
+Terminal=false
+Categories=Network;
+Keywords=vpn;wireguard;windscribe;tailscale;dns;nextdns;tünel;
+StartupNotify=true
+StartupWMClass=io.github.abdullahnil.Tunelux

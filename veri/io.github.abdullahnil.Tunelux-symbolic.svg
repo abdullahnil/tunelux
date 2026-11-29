@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <!-- Tunelux tray icon, no VPN on: an empty tunnel arch -->
+  <path fill="#222222" fill-rule="evenodd"
+        d="M1 15V8a7 7 0 0 1 14 0v7h-2V8a5 5 0 0 0-10 0v7z"/>
+  <rect x="1" y="14" width="14" height="1.6" rx="0.8" fill="#222222"/>
+</svg>

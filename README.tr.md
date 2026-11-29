@@ -1,0 +1,144 @@
+<p align="center">
+  <img src="veri/io.github.abdullahnil.Tunelux.svg" width="112" alt="Tunelux logosu">
+</p>
+
+<h1 align="center">Tunelux</h1>
+
+<p align="center">
+  Linux'ta VPN'lerin için tek kontrol paneli: <b>Windscribe</b>'ı aç/kapat, <b>WireGuard</b>
+  bağlantılarını istediğin DNS ile kullan, VPN açıkken <b>Tailscale</b> çalışmaya devam etsin.
+</p>
+
+<p align="center"><a href="README.md">English</a></p>
+
+---
+
+## Ne yapar
+
+| | |
+|---|---|
+| **Windscribe** | Resmi Windscribe uygulamasının VPN'ini açıp kapatır ve konum seçer. Uygulamanın yerine geçmez: onunla birlikte gelen `windscribe-cli` aracıyla uygulamayı yönetir, böylece Windscribe'ın firewall'ı, ROBERT ve ayarları çalışmaya devam eder. |
+| **WireGuard** | `.conf` dosyalarını (kendi sunucun, Windscribe/Mullvad/Proton yapılandırma üreticileri, AmneziaVPN'in WireGuard dışa aktarımı) NetworkManager'a ekler. Her bağlantının bir aç/kapa düğmesi ve DNS seçimi olur. |
+| **DNS** | Bağlantı dosyasındaki, Cloudflare, Quad9, Google, AdGuard, Mullvad, NextDNS (profil kimliğinle) ya da kendi sunucuların; istersen DNS over TLS ile şifreli. Kayıtlı `.conf` dosyasındaki `DNS =` satırı da buna göre yeniden yazılır, yani dışa aktarılan dosya her zaman kullanılanla aynıdır. |
+| **Tailscale** | Küçük bir sistem servisi, başka bir VPN bütün trafiği kendi tüneline gönderirken Tailscale cihazlarına erişimi korur. Yalnızca Tailscale'in kendi adresleri etkilenir; geri kalan her şey VPN'den gider. |
+| **Üst çubuk simgesi** | Her VPN için hızlı aç/kapa; bir VPN açıkken simgede kilit görünür. |
+
+Varsayılan olarak aynı anda tek VPN açık olur: biri açılınca diğerleri kapanır, çünkü bütün
+trafiği isteyen iki tünel yönlendirmede birbiriyle çakışır. Bu, Tercihler'den değiştirilebilir.
+
+## Kurulum
+
+### Fedora / RHEL (.rpm)
+
+```sh
+sudo dnf install ./tunelux-0.1.0-1.noarch.rpm
+```
+
+### Debian / Ubuntu (.deb)
+
+```sh
+sudo apt install ./tunelux_0.1.0_all.deb
+```
+
+Paket `tunelux-tailscale-uyum.service` servisini açar. Tailscale çalışmıyorsa hiçbir şey yapmaz.
+
+GNOME'da üst çubuk simgesi için *AppIndicator and KStatusNotifierItem Support* eklentisi gerekir
+(Fedora: `gnome-shell-extension-appindicator`, Ubuntu'da zaten var).
+
+### Kaynaktan
+
+```sh
+git clone https://github.com/abdullahnil/tunelux
+cd tunelux
+PYTHONPATH=. python3 -P -m tunelux
+```
+
+Kaynaktan çalıştırınca Tailscale servisi kurulmaz; bunun için `./paketleme/paketle.sh` ile paket oluştur.
+
+## Gerekenler
+
+- GTK 4 ve libadwaita 1.5 ya da daha yenisi, PyGObject ile Python 3.10+
+- NetworkManager (WireGuard desteği içinde, `wireguard-tools` gerekmez)
+- Bağlantıya özel DNS için systemd-resolved (Fedora ve Ubuntu'da varsayılan)
+- Windscribe için: resmi [Windscribe uygulaması](https://windscribe.com/download), oturum açık ve çalışır durumda
+- Tailscale için: [Tailscale](https://tailscale.com/download)
+
+## Nasıl çalışır
+
+### Windscribe
+
+Windscribe uygulaması `windscribe-cli` adında, çalışan uygulamayla konuşan bir komut satırı aracıyla
+gelir. Tunelux `status`, `connect -n [konum]`, `disconnect` ve `locations` komutlarını kullanır.
+Tunelux Windscribe'ın sunucularına hiçbir şey göndermez ve şifrene hiç ihtiyaç duymaz.
+
+### WireGuard ve DNS
+
+İçe aktarılan bağlantılar NetworkManager bağlantılarıdır; GNOME Ayarlar'da da görünürler ve
+yönetici yetkisi olmadan açılıp kapatılabilirler. Tunelux her `.conf` dosyasının bir kopyasını
+`~/.config/tunelux/wireguard/` klasöründe tutar (özel anahtar içerdiği için yalnızca sen okuyabilirsin).
+
+Bir DNS seçtiğinde Tunelux:
+
+1. sunucuları NetworkManager'da bağlantıya yazar; yönlendirme alanı `~.` ve DNS önceliği eksi
+   olur, böylece tünel açıkken bütün sorgular bu sunuculara gider, normal ağının DNS'ine sızmaz;
+2. sağlayıcı destekliyorsa DNS over TLS'i açar (`adres#sunucu-adı`), kendi VPN sunucunun DNS'i
+   gibi düz sunucularda kapatır;
+3. kayıtlı `.conf` dosyasının `DNS =` satırını yeniden yazar.
+
+`.conf` dosyasındaki `PostUp`/`PreDown` satırları yok sayılır: NetworkManager bunları çalıştırmaz.
+Dosyada böyle satırlar varsa Tunelux bunu söyler.
+
+> **Düz sunucularda DNS over TLS neden kapatılıyor:** sistem her yerde DNS over TLS'i zorunlu
+> tutuyorsa (`resolved.conf` içinde `DNSOverTLS=yes`; NextDNS kullananlarda yaygın), DNS sunucusu
+> yalnızca düz DNS konuşan bir VPN hiçbir adı çözemez ve birkaç saniye sonra düşer. Tunelux her
+> bağlantıya doğru kipi ayarlar, böylece bu olmaz.
+
+### Başka bir VPN'in yanında Tailscale
+
+Tailscale cihazları `100.64.0.0/10` aralığındaki adresleri kullanır. Bütün trafiği tünele gönderen
+VPN'ler, Tailscale'inkilerden önce gelen yönlendirme kuralları ekler; Windscribe'ın firewall'ı da
+kendi arayüzü dışındaki her şeyi engeller. `tunelux-tailscale-uyum` servisi:
+
+- *Tailscale'in cihaz başına rotalarına (tablo 52)* giden bir yönlendirme kuralını diğer VPN'in
+  kurallarının önünde tutar; bir VPN kendi kuralını öne eklerse onu yeniden öne alır;
+- Windscribe'ın firewall'ına `tailscale0` arayüzü (ve Tailscale DNS'i, `100.100.100.100`) için izin
+  kuralı ekler; Windscribe kurallarını baştan yazdığında yine ekler.
+
+Tablo 52'de yalnızca gerçek Tailscale cihazlarına giden rotalar vardır; başka hiçbir trafik
+VPN'i atlamaz. Durdurmak için `sudo systemctl disable --now tunelux-tailscale-uyum`; durunca
+kuralları da kaldırılır.
+
+> Kendi WireGuard sunucunun adres aralığını `100.64.0.0/10` dışında tut (`10.x.x.x` ya da
+> `192.168.x.x` kullan), yoksa Tailscale ile çakışır.
+
+## Komut satırı
+
+```
+tunelux                          Uygulamayı aç
+tunelux status                   VPN durumunu JSON olarak yaz
+tunelux windscribe on [KONUM]    Windscribe'ı bağla (şehir, takma ad, ülke kodu ya da "best")
+tunelux windscribe off           Windscribe bağlantısını kes
+tunelux wg up AD                 Bir WireGuard bağlantısını aç
+tunelux wg down AD               Bir WireGuard bağlantısını kapat
+tunelux wg import DOSYA.conf     WireGuard bağlantısı ekle
+tunelux tray                     Üst çubuk simgesini göster
+```
+
+## Dosyalar
+
+| Yol | Ne |
+|---|---|
+| `~/.config/tunelux/ayar.json` | Ayarlar ve her bağlantının DNS seçimi |
+| `~/.config/tunelux/wireguard/*.conf` | İçe aktarılan bağlantıların kopyaları (izin 600) |
+| `/usr/libexec/tunelux/tunelux-tailscale-uyum` | Tailscale uyum betiği |
+
+## (Henüz) desteklenmeyenler
+
+- Gizleme parametreli AmneziaWG bağlantıları (`Jc`, `S1`, `H1` …): NetworkManager bunları
+  çalıştıramaz. AmneziaVPN'in düz WireGuard dışa aktarımları çalışır.
+- Windscribe'ın kendi WireGuard sunucularının `.conf` dosyaları diğer WireGuard bağlantıları gibi
+  çalışır; Tunelux'taki konum listesi ise yalnızca Windscribe uygulamasını yönetir.
+
+## Lisans
+
+MIT, bkz. [LICENSE](LICENSE).
