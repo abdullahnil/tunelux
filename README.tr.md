@@ -9,7 +9,7 @@
   bağlantılarını istediğin DNS ile kullan, VPN açıkken <b>Tailscale</b> çalışmaya devam etsin.
 </p>
 
-<p align="center"><a href="README.md">English</a></p>
+<p align="center"><a href="README.md">English</a> · <b>Türkçe</b> · <a href="https://abdullahnil.github.io/tunelux/">Web sitesi</a></p>
 
 <p align="center">
   <img src="docs/screenshots/window-tr.png" width="380" alt="Tunelux penceresi: Windscribe, DNS seçimli WireGuard bağlantıları, Tailscale">

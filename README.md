@@ -9,7 +9,7 @@
   connections with the DNS you choose, and keep <b>Tailscale</b> working while a VPN is on.
 </p>
 
-<p align="center"><a href="README.tr.md">Türkçe</a></p>
+<p align="center"><b>English</b> · <a href="README.tr.md">Türkçe</a> · <a href="https://abdullahnil.github.io/tunelux/">Website</a></p>
 
 <p align="center">
   <img src="docs/screenshots/window-dns.png" width="380" alt="Tunelux window: Windscribe, WireGuard connections with DNS choice, Tailscale">
