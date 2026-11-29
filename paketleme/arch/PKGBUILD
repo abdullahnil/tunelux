@@ -14,7 +14,7 @@ optdepends=('libayatana-appindicator: top bar icon outside GNOME'
 makedepends=()
 install=tunelux.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('4701c081a5d82e3dbe9f07237e7ebecaa7d13b5d513488e8ea64626634e15c2f')
 
 package() {
     cd "$pkgname-$pkgver"
