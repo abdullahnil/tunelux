@@ -32,13 +32,13 @@ tunnels that both want all traffic fight over the routes. This can be changed in
 ### Fedora / RHEL (.rpm)
 
 ```sh
-sudo dnf install ./tunelux-0.2.0-1.noarch.rpm
+sudo dnf install ./tunelux-0.2.1-1.noarch.rpm
 ```
 
 ### Debian / Ubuntu (.deb)
 
 ```sh
-sudo apt install ./tunelux_0.2.0_all.deb
+sudo apt install ./tunelux_0.2.1_all.deb
 ```
 
 The package enables `tunelux-tailscale-uyum.service`. It does nothing until Tailscale is running.
@@ -72,6 +72,12 @@ Running from source does not install the Tailscale service; build the packages w
 The Windscribe app comes with `windscribe-cli`, a command line tool that talks to the running app.
 Tunelux uses `status`, `connect -n [location]`, `disconnect` and `locations`. Nothing is sent to
 Windscribe's servers by Tunelux and your password is never needed.
+
+`windscribe-cli` starts the Windscribe app whenever it is asked something while the app is closed.
+So Tunelux does not check Windscribe in the background: it asks only when the app is already
+running (seen in the process list), and only when the Tunelux window opens or comes to the front,
+or right after you use a switch. Closing the Windscribe app keeps it closed; turning Windscribe on
+from Tunelux starts it again. The location list is kept in a cache for when the app is closed.
 
 ### WireGuard and DNS
 

@@ -50,11 +50,11 @@ def wg_kapat(ad: str) -> None:
 
 
 def windscribe_degistir() -> bool:
-    """Açıksa kapatır, kapalıysa açar. Dönen: işlemden sonra açık mı."""
+    """Açıksa kapatır, kapalıysa açar (uygulama kapalıysa onu da başlatır). Dönen: sonra açık mı."""
+    if not windscribe.kurulu():
+        raise KomutHatasi("Windscribe is not installed")
     d = windscribe.durum()
-    if not d["hazir"]:
-        raise KomutHatasi(d["hata"] or "Windscribe is not ready")
-    if d["durum"] in ("bagli", "baglaniyor"):
+    if d["hazir"] and d["durum"] in ("bagli", "baglaniyor"):
         windscribe_kapat()
         return False
     windscribe_ac()
@@ -86,9 +86,10 @@ def hepsini_kapat() -> None:
             windscribe.kes()
 
 
-def ozet() -> dict:
-    """Tepsi ve komut satırı için toplu durum."""
-    sonuc = {"windscribe": windscribe.durum() if windscribe.kurulu() else None, "wireguard": []}
+def ozet(windscribe_sor: bool = True) -> dict:
+    """Tepsi ve komut satırı için toplu durum. windscribe_sor=False ise Windscribe'a hiç sorulmaz."""
+    sonuc = {"windscribe": windscribe.durum() if windscribe.kurulu() and windscribe_sor else None,
+             "wireguard": []}
     if wireguard.nm_var():
         try:
             sonuc["wireguard"] = [{k: b[k] for k in ("ad", "aktif", "dns")} for b in wireguard.baglantilar()]

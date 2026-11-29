@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-SURUM = "0.2.0"
+SURUM = "0.2.1"
 UYGULAMA_KIMLIGI = "io.github.abdullahnil.Tunelux"
 UYUM_SERVISI = "tunelux-tailscale-uyum.service"
 

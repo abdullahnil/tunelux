@@ -1,11 +1,20 @@
 """Windscribe: the official app does the VPN work; Tunelux only drives it through
-windscribe-cli (shipped with the Windscribe app). The Windscribe app must be running.
+windscribe-cli (shipped with the Windscribe app).
+
+windscribe-cli starts the Windscribe app when it is not running. So Tunelux never asks
+it anything unless the app is already running (checked from the process list) or the
+user has just pressed a button: closing Windscribe keeps it closed.
 """
 
+import json
 import os
 import shutil
+import subprocess
 
+from . import ortak
 from .ortak import KomutHatasi, calistir
+
+KONUM_ONBELLEGI = ortak.DURUM_KLASORU / "windscribe-konumlar.json"
 
 _ADAYLAR = ("/opt/windscribe/windscribe-cli", "/usr/bin/windscribe-cli", "/usr/local/bin/windscribe-cli")
 
@@ -21,6 +30,11 @@ def kurulu() -> bool:
     return cli() is not None
 
 
+def calisiyor() -> bool:
+    """Windscribe uygulaması açık mı (windscribe-cli'ye dokunmadan, işlem listesinden)."""
+    return subprocess.run(["pgrep", "-x", "Windscribe"], capture_output=True).returncode == 0
+
+
 def durum() -> dict:
     """windscribe-cli status çıktısını sözlüğe çevirir.
 
@@ -32,6 +46,9 @@ def durum() -> dict:
     yol = cli()
     if not yol:
         sonuc["hata"] = "not-installed"
+        return sonuc
+    if not calisiyor():
+        sonuc["hata"] = "not-running"   # uygulama kapalıysa VPN de kapalıdır; uygulamayı başlatma
         return sonuc
     try:
         cikti = calistir([yol, "status"], zaman_asimi=8)
@@ -81,6 +98,11 @@ def konumlar() -> list[dict]:
     yol = cli()
     if not yol:
         return []
+    if not calisiyor():
+        try:
+            return json.loads(KONUM_ONBELLEGI.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return []
     sonuc = []
     for satir in calistir([yol, "locations"], zaman_asimi=15).splitlines():
         satir = satir.strip()
@@ -101,4 +123,7 @@ def konumlar() -> list[dict]:
             "kullanilabilir": "Disabled" not in etiketler,
             "pro": "Pro" in etiketler,
         })
+    if sonuc:
+        KONUM_ONBELLEGI.parent.mkdir(parents=True, exist_ok=True)
+        KONUM_ONBELLEGI.write_text(json.dumps(sonuc, ensure_ascii=False), encoding="utf-8")
     return sonuc

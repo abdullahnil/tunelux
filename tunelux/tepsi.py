@@ -26,7 +26,7 @@ except (ValueError, ImportError):
     except (ValueError, ImportError):
         AppIndicator = None
 
-from . import islemler, ortak  # noqa: E402
+from . import islemler, ortak, windscribe  # noqa: E402
 from .ceviri import _  # noqa: E402
 
 KAPALI_SIMGE = ortak.UYGULAMA_KIMLIGI + "-symbolic"
@@ -58,6 +58,9 @@ class Tepsi:
         self.gosterge.set_menu(self.menu)
         self._imza = None
         self._mesgul = False
+        self._ws_son = None              # Windscribe'ın son bilinen durumu
+        self._ws_calisiyordu = None      # uygulama son bakışta açık mıydı
+        self._ws_sor = True              # bir sonraki turda windscribe-cli'ye sorulsun mu
         self.yenile()
         GLib.timeout_add_seconds(YENILEME_SN, self.yenile)
 
@@ -66,8 +69,22 @@ class Tepsi:
             Gtk.main_quit()
             return GLib.SOURCE_REMOVE
         if not self._mesgul:
-            threading.Thread(target=lambda: GLib.idle_add(self._goster, islemler.ozet()), daemon=True).start()
+            threading.Thread(target=self._topla, daemon=True).start()
         return GLib.SOURCE_CONTINUE
+
+    def _topla(self):
+        # Windscribe'a sürekli sorulmaz: yalnızca uygulama az önce açıldıysa/kapandıysa
+        # ya da tepsiden bir düğmeye basıldıysa. Kapalı uygulamaya hiç dokunulmaz.
+        kurulu = windscribe.kurulu()
+        calisiyor = kurulu and windscribe.calisiyor()
+        sor = kurulu and (self._ws_sor or calisiyor != self._ws_calisiyordu)
+        self._ws_calisiyordu = calisiyor
+        self._ws_sor = False
+        ozet = islemler.ozet(windscribe_sor=sor)
+        if sor:
+            self._ws_son = ozet["windscribe"]
+        ozet["windscribe"] = self._ws_son
+        GLib.idle_add(self._goster, ozet)
 
     def _goster(self, ozet):
         ws = ozet["windscribe"]
@@ -86,7 +103,7 @@ class Tepsi:
                 acik_olan = f"Windscribe · {ws['konum']}"
             oge = Gtk.CheckMenuItem(label="Windscribe" + (f" — {ws['konum']}" if ws["konum"] else ""))
             oge.set_active(ws["durum"] in ("bagli", "baglaniyor"))
-            oge.set_sensitive(ws["hazir"] and not self._mesgul)
+            oge.set_sensitive((ws["hazir"] or ws["hata"] == "not-running") and not self._mesgul)
             oge.connect("toggled", lambda o: self._calistir(
                 islemler.windscribe_ac if o.get_active() else islemler.windscribe_kapat))
             self.menu.append(oge)
@@ -126,8 +143,10 @@ class Tepsi:
 
         def bitti():
             self._mesgul = False
+            self._ws_sor = True
             # Windscribe bağlanma isteği beklemeden döner; durumu biraz sonra yeniden oku
-            GLib.timeout_add_seconds(2, lambda: (self.yenile(), GLib.SOURCE_REMOVE)[1])
+            GLib.timeout_add_seconds(3, lambda: (setattr(self, "_ws_sor", True), self.yenile(),
+                                                 GLib.SOURCE_REMOVE)[2])
             self.yenile()
 
         _arka_planda(is_, bitti)

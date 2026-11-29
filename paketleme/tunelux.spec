@@ -57,6 +57,11 @@ systemctl daemon-reload >/dev/null 2>&1 || :
 /usr/lib/systemd/system/tunelux-tailscale-uyum.service
 
 %changelog
+* Sun Nov 29 2026 abdullahnil - 0.2.1-1
+- Windscribe is no longer checked in the background: windscribe-cli starts the
+  Windscribe app, so closing Windscribe made it come back. Tunelux now asks only
+  when the app is already running, and only when its window opens or a button is used
+
 * Sun Nov 29 2026 abdullahnil - 0.2.0-1
 - Quick switches in the dash / taskbar right-click menu: Windscribe on/off,
   WireGuard on/off (last used), turn every VPN off; with a notification

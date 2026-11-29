@@ -35,7 +35,9 @@ def _windscribe_alt_yazi(d: dict) -> str:
     if not d.get("hazir"):
         if d.get("hata") == "not-installed":
             return _("Windscribe is not installed")
-        return _("The Windscribe app is not running")
+        if d.get("hata") == "not-running":
+            return _("The Windscribe app is closed · turning this on starts it")
+        return _("The Windscribe app is not responding")
     if d["giris"] and d["giris"] != "Logged in":
         return _("Log in to the Windscribe app first")
     if d["durum"] == "bagli":
@@ -139,7 +141,7 @@ class WgSatiri(Adw.ExpanderRow):
 
     def _bitti(self):
         self.anahtar.set_sensitive(True)
-        self.pencere.yenile()
+        self.pencere.yenile(ws=True)
 
     def _hata(self, e):
         self.anahtar.set_sensitive(True)
@@ -265,8 +267,10 @@ class Pencere(Adw.ApplicationWindow):
         grup.add(self.uyum_satiri)
         sayfa.add(grup)
 
-        self.yenile(tam=True)
+        self.yenile(tam=True, ws=True)
         self._konumlari_yukle()
+        # Windscribe yalnızca pencere açılınca/öne gelince ve düğmelerden sonra okunur
+        self.connect("notify::is-active", lambda *_a: self.is_active() and self.yenile(ws=True))
         GLib.timeout_add_seconds(YENILEME_SN, self._zamanli)
 
     # ---------- genel ----------
@@ -279,13 +283,19 @@ class Pencere(Adw.ApplicationWindow):
             self.yenile()
         return GLib.SOURCE_CONTINUE
 
-    def yenile(self, tam=False):
+    def yenile(self, tam=False, ws=False):
+        """WireGuard ve Tailscale'i okur; ws=True ise Windscribe'ı da (yalnızca uygulaması açıksa)."""
         if self._yenileniyor:
+            if ws:
+                GLib.timeout_add(500, lambda: (self.yenile(tam, ws), GLib.SOURCE_REMOVE)[1])
             return
         self._yenileniyor = True
+        ws_sor = ws
 
         def topla():
-            ws = windscribe.durum() if windscribe.kurulu() else {"hazir": False, "hata": "not-installed"}
+            ws = None
+            if ws_sor:
+                ws = windscribe.durum() if windscribe.kurulu() else {"hazir": False, "hata": "not-installed"}
             wg, wg_hata = [], ""
             if wireguard.nm_var():
                 try:
@@ -307,15 +317,16 @@ class Pencere(Adw.ApplicationWindow):
         arka_planda(topla, bitti, hata)
 
     def _goster(self, ws, wg, wg_hata, ts, uyum, tam=False):
-        # Windscribe
-        self._sessiz = True
-        self.ws_satiri.set_subtitle(_windscribe_alt_yazi(ws))
-        hazir = ws.get("hazir") and ws.get("giris") == "Logged in"
-        if not self._ws_bekliyor:
-            self.ws_anahtar.set_sensitive(bool(hazir))
+        # Windscribe (ws None ise bu turda sorulmadı: son bilinen durum kalır)
+        if ws is not None and not self._ws_bekliyor:
+            self._sessiz = True
+            self.ws_satiri.set_subtitle(_windscribe_alt_yazi(ws))
+            # uygulama kapalıysa da açılabilir: bağlanma isteği uygulamayı başlatır
+            kullanilir = ws.get("hata") == "not-running" or (ws.get("hazir") and ws.get("giris") == "Logged in")
+            self.ws_anahtar.set_sensitive(bool(kullanilir))
             self.ws_anahtar.set_active(ws.get("durum") in ("bagli", "baglaniyor"))
-        self.konum_satiri.set_sensitive(bool(hazir))
-        self._sessiz = False
+            self.konum_satiri.set_sensitive(bool(kullanilir))
+            self._sessiz = False
 
         # WireGuard
         if not wireguard.nm_var():
@@ -385,7 +396,9 @@ class Pencere(Adw.ApplicationWindow):
 
     def _ws_serbest(self):
         self._ws_bekliyor = False
-        self.yenile()
+        self.yenile(ws=True)
+        if not self._konumlar:
+            self._konumlari_yukle()   # uygulama yeni başladıysa konum listesi artık alınabilir
         return GLib.SOURCE_REMOVE
 
     def _konumlari_yukle(self):

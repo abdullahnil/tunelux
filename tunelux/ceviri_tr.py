@@ -29,7 +29,9 @@ TR = {
     "Turns the official Windscribe app's VPN on and off": "Resmi Windscribe uygulamasının VPN'ini açıp kapatır",
     "Windscribe VPN": "Windscribe VPN",
     "Windscribe is not installed": "Windscribe kurulu değil",
-    "The Windscribe app is not running": "Windscribe uygulaması çalışmıyor",
+    "The Windscribe app is closed · turning this on starts it":
+        "Windscribe uygulaması kapalı · açarsan uygulama da başlar",
+    "The Windscribe app is not responding": "Windscribe uygulaması yanıt vermiyor",
     "Log in to the Windscribe app first": "Önce Windscribe uygulamasında oturum aç",
     "Connected · {location} · {ip}": "Bağlı · {location} · {ip}",
     "Connecting to {location}…": "{location} konumuna bağlanıyor…",
