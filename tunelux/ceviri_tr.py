@@ -122,6 +122,11 @@ TR = {
     "Simple icons": "Sade simgeler",
     "Text (WS, WG)": "Yazı (WS, WG)",
     "Single icon (menu on click)": "Tek simge (tıklayınca menü)",
+    "Top bar position": "Üst çubuktaki yeri",
+    "Where the indicator sits in the GNOME top bar": "Göstergenin GNOME üst çubuğunda duracağı yer",
+    "Left": "Sol",
+    "Center": "Orta",
+    "Right": "Sağ",
     "{name} is turning on…": "{name} açılıyor…",
 
     # tepsi

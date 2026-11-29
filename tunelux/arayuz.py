@@ -516,6 +516,10 @@ class Uygulama(Adw.Application):
         panel = Adw.ComboRow(title=_("Top bar look"), subtitle=_("For the GNOME top bar indicator"),
                              model=Gtk.StringList.new([ad for _k, ad in gorunumler]))
         panel.set_selected(next((i for i, (k, _a) in enumerate(gorunumler) if k == ayar.get("panel_gorunum")), 0))
+        konumlar = [("sol", _("Left")), ("orta", _("Center")), ("sag", _("Right"))]
+        konum = Adw.ComboRow(title=_("Top bar position"), subtitle=_("Where the indicator sits in the GNOME top bar"),
+                             model=Gtk.StringList.new([ad for _k, ad in konumlar]))
+        konum.set_selected(next((i for i, (k, _a) in enumerate(konumlar) if k == ayar.get("panel_konum")), 2))
         dil = Adw.ComboRow(title=_("Language"), subtitle=_("Takes effect after restarting Tunelux"),
                            model=Gtk.StringList.new([_(ad) for _k, ad in DIL_ADLARI]))
         dil.set_selected(next((i for i, (k, _a) in enumerate(DIL_ADLARI) if k == ayar["dil"]), 0))
@@ -526,6 +530,7 @@ class Uygulama(Adw.Application):
             a["tepsi"] = tepsi.get_active()
             a["dil"] = DIL_ADLARI[dil.get_selected()][0]
             a["panel_gorunum"] = gorunumler[panel.get_selected()][0]
+            a["panel_konum"] = konumlar[konum.get_selected()][0]
             ortak.ayar_yaz(a)
             if a["tepsi"]:
                 tepsiyi_baslat()
@@ -535,7 +540,9 @@ class Uygulama(Adw.Application):
             grup.add(satir)
         dil.connect("notify::selected", kaydet)
         panel.connect("notify::selected", kaydet)
+        konum.connect("notify::selected", kaydet)
         grup.add(panel)
+        grup.add(konum)
         grup.add(dil)
         sayfa.add(grup)
         pencere.add(sayfa)

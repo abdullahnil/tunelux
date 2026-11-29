@@ -215,10 +215,13 @@ class TuneluxGosterge extends PanelMenu.Button {
     _ayarDegisti() {
         const yeni = ayarOku();
         const gorunum = yeni.panel_gorunum !== this._ayar.panel_gorunum;
+        const konum = (yeni.panel_konum ?? 'sag') !== (this._ayar.panel_konum ?? 'sag');
         this._ayar = yeni;
         DIL = dilSec(yeni);
         if (gorunum)
             this._gorunumuKur();
+        if (konum)
+            this._eklenti.konumuDegistir();   // göstergeyi yeni bölümde yeniden kurar
     }
 
     // Hangi VPN açık: yalnızca NetworkManager'ın bildiklerinden, komut çalıştırmadan
@@ -341,15 +344,39 @@ class TuneluxGosterge extends PanelMenu.Button {
     }
 });
 
+// Tercihlerdeki "sol" / "orta" / "sag" → üst çubuğun bölümü. Solda ve ortada mevcut
+// öğelerin sonuna (ör. saatin sağına), sağda en başa (sistem simgelerinin soluna) eklenir.
+const BOLUMLER = {sol: 'left', orta: 'center', sag: 'right'};
+
 export default class TuneluxEklentisi extends Extension {
     enable() {
-        DIL = dilSec(ayarOku());
+        const ayar = ayarOku();
+        DIL = dilSec(ayar);
+        const bolum = BOLUMLER[ayar.panel_konum] ?? 'right';
+        const kutu = {left: Main.panel._leftBox, center: Main.panel._centerBox}[bolum];
         this._gosterge = new Gosterge(this);
-        Main.panel.addToStatusArea(this.uuid, this._gosterge);
+        Main.panel.addToStatusArea(this.uuid, this._gosterge, kutu ? kutu.get_n_children() : 0, bolum);
     }
 
     disable() {
+        if (this._konumKaynagi) {
+            GLib.source_remove(this._konumKaynagi);
+            this._konumKaynagi = 0;
+        }
         this._gosterge?.destroy();
         this._gosterge = null;
+    }
+
+    konumuDegistir() {
+        // göstergenin kendi dosya izleme geri çağrısının içinden yok etmemek için bir sonraki turda
+        if (this._konumKaynagi)
+            return;
+        this._konumKaynagi = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+            this._konumKaynagi = 0;
+            this._gosterge?.destroy();
+            this._gosterge = null;
+            this.enable();
+            return GLib.SOURCE_REMOVE;
+        });
     }
 }

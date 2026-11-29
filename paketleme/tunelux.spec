@@ -58,6 +58,9 @@ systemctl daemon-reload >/dev/null 2>&1 || :
 /usr/share/gnome-shell/extensions/tunelux@abdullahnil.github.io/
 
 %changelog
+* Mon Nov 30 2026 abdullahnil - 0.5.0-1
+- Top bar position: left, center or right (Preferences → Top bar position), applied at once
+
 * Sun Nov 29 2026 abdullahnil - 0.4.2-1
 - Fix: the top bar pill did not show on GNOME 48+ (the panel button sizes itself from
   its first child only; both looks now live in one box)
