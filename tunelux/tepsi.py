@@ -14,7 +14,8 @@ import threading
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import GLib, Gtk  # noqa: E402
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 
 try:
     gi.require_version("AyatanaAppIndicator3", "0.1")
@@ -42,6 +43,23 @@ def _arka_planda(is_, sonra):
             pass
         GLib.idle_add(sonra)
     threading.Thread(target=calis, daemon=True).start()
+
+
+def _uygulamayi_ac():
+    """Pencereyi açar ya da zaten açıksa öne getirir.
+
+    Wayland'de GNOME, etkinleştirme jetonu olmadan bir pencerenin öne gelmesine izin
+    vermez (odak çalma koruması): pencere arkada ya da küçültülmüşse ortada hiçbir şey
+    olmaz. Masaüstü dosyası üzerinden ve bir açma bağlamıyla başlatınca jeton da gider.
+    """
+    bilgi = Gio.DesktopAppInfo.new(ortak.UYGULAMA_KIMLIGI + ".desktop")
+    if bilgi is not None:
+        try:
+            bilgi.launch([], Gdk.Display.get_default().get_app_launch_context())
+            return
+        except GLib.Error:
+            pass
+    subprocess.Popen([sys.executable, "-P", "-m", "tunelux"], start_new_session=True)   # kaynaktan çalışırken
 
 
 class Tepsi:
@@ -123,8 +141,7 @@ class Tepsi:
         durum = _("Protected: {vpn}").format(vpn=acik_olan) if acik_olan else _("No VPN is on")
         self.menu.append(Gtk.MenuItem(label=durum, sensitive=False))
         ac = Gtk.MenuItem(label=_("Open Tunelux"))
-        ac.connect("activate", lambda *_a: subprocess.Popen(
-            [sys.executable, "-P", "-m", "tunelux"], start_new_session=True))
+        ac.connect("activate", lambda *_a: _uygulamayi_ac())
         self.menu.append(ac)
         gizle = Gtk.MenuItem(label=_("Hide this icon"))
         gizle.connect("activate", lambda *_a: self._gizle())

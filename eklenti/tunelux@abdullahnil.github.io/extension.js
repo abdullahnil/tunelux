@@ -20,6 +20,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import NM from 'gi://NM';
+import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -328,7 +329,18 @@ class TuneluxGosterge extends PanelMenu.Button {
         kapat.connect('activate', () => this._islem(['off']));
         this.menu.addMenuItem(kapat);
         const ac = new PopupMenu.PopupMenuItem(_('Open Tunelux'));
-        ac.connect('activate', () => calistir([]));
+        ac.connect('activate', () => {
+            // GNOME Shell'in kendisi açınca pencere arkada ya da küçültülmüş olsa da öne gelir;
+            // düz bir komutla açmak Wayland'in odak çalma korumasına takılır
+            const uygulama = Shell.AppSystem.get_default().lookup_app('io.github.abdullahnil.Tunelux.desktop');
+            const pencereler = uygulama?.get_windows() ?? [];
+            if (pencereler.length > 0)
+                Main.activateWindow(pencereler[0]);   // küçültülmüşse açar, başka çalışma alanındaysa oraya geçer
+            else if (uygulama)
+                uygulama.activate();
+            else
+                calistir([]);
+        });
         this.menu.addMenuItem(ac);
     }
 

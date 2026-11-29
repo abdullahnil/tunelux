@@ -499,6 +499,8 @@ class Uygulama(Adw.Application):
     def do_activate(self):
         if self.pencere is None:
             self.pencere = Pencere(self)
+            self.pencere.connect("destroy", lambda *_a: setattr(self, "pencere", None))
+        self.pencere.unminimize()
         self.pencere.present()
         tepsiyi_baslat()
 

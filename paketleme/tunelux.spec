@@ -58,6 +58,12 @@ systemctl daemon-reload >/dev/null 2>&1 || :
 /usr/share/gnome-shell/extensions/tunelux@abdullahnil.github.io/
 
 %changelog
+* Mon Nov 30 2026 abdullahnil - 0.5.1-1
+- Fix: "Open Tunelux" in the tray icon and in the top bar menu did nothing when the
+  window was already open but behind other windows, minimized or on another workspace
+  (Wayland focus-stealing prevention); it now opens through the desktop file / GNOME
+  Shell, so the window always comes to the front
+
 * Mon Nov 30 2026 abdullahnil - 0.5.0-1
 - Top bar position: left, center or right (Preferences → Top bar position), applied at once
 - Arch Linux package (PKGBUILD)

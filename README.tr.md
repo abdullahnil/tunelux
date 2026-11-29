@@ -39,13 +39,13 @@ trafiği isteyen iki tünel yönlendirmede birbiriyle çakışır. Bu, Tercihler
 ### Fedora / RHEL (.rpm)
 
 ```sh
-sudo dnf install ./tunelux-0.5.0-1.noarch.rpm
+sudo dnf install ./tunelux-0.5.1-1.noarch.rpm
 ```
 
 ### Debian / Ubuntu (.deb)
 
 ```sh
-sudo apt install ./tunelux_0.5.0_all.deb
+sudo apt install ./tunelux_0.5.1_all.deb
 ```
 
 ### Arch Linux / Manjaro / EndeavourOS
@@ -53,7 +53,7 @@ sudo apt install ./tunelux_0.5.0_all.deb
 Sürümdeki paketi kur:
 
 ```sh
-sudo pacman -U ./tunelux-0.5.0-1-any.pkg.tar.zst
+sudo pacman -U ./tunelux-0.5.1-1-any.pkg.tar.zst
 ```
 
 ya da PKGBUILD ile kendin derle:
