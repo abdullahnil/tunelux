@@ -7,9 +7,10 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-SURUM = "0.2.1"
+SURUM = "0.3.0"
 UYGULAMA_KIMLIGI = "io.github.abdullahnil.Tunelux"
 UYUM_SERVISI = "tunelux-tailscale-uyum.service"
+EKLENTI = "tunelux@abdullahnil.github.io"   # GNOME Shell üst çubuk göstergesi
 
 _config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 _state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
@@ -75,6 +76,29 @@ def calistir(komut: list[str], zaman_asimi: float = 30) -> str:
         mesaj = (r.stderr or r.stdout).strip().splitlines()
         raise KomutHatasi(mesaj[-1] if mesaj else f"{komut[0]} exited with {r.returncode}")
     return r.stdout
+
+
+def eklenti_acik() -> bool:
+    """GNOME Shell göstergesi açıksa GTK tepsi simgesine gerek yok (iki simge olmasın)."""
+    try:
+        from gi.repository import Gio
+        kaynak = Gio.SettingsSchemaSource.get_default()
+        if kaynak is None or kaynak.lookup("org.gnome.shell", True) is None:
+            return False
+        ayar = Gio.Settings.new("org.gnome.shell")
+        if EKLENTI not in ayar.get_strv("enabled-extensions") or ayar.get_boolean("disable-user-extensions"):
+            return False
+        # açık olarak işaretli ama GNOME Shell henüz yüklememiş olabilir (kurulumdan sonra oturum
+        # yeniden açılmadıysa): gerçekten çalışıyor mu, Shell'e bir kez sor
+        from gi.repository import GLib
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        cevap = bus.call_sync("org.gnome.Shell.Extensions", "/org/gnome/Shell/Extensions",
+                              "org.gnome.Shell.Extensions", "GetExtensionInfo",
+                              GLib.Variant("(s)", (EKLENTI,)), None, 0, 2000, None)
+        bilgi = cevap.unpack()[0]
+        return bilgi.get("state") == 1.0   # 1 = ENABLED/ACTIVE
+    except Exception:   # noqa: BLE001 — GNOME dışı masaüstleri
+        return False
 
 
 def var_mi(program: str) -> bool:

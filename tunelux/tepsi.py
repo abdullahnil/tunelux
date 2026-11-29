@@ -65,7 +65,7 @@ class Tepsi:
         GLib.timeout_add_seconds(YENILEME_SN, self.yenile)
 
     def yenile(self):
-        if not ortak.ayar_oku().get("tepsi", True):
+        if not ortak.ayar_oku().get("tepsi", True) or ortak.eklenti_acik():
             Gtk.main_quit()
             return GLib.SOURCE_REMOVE
         if not self._mesgul:
@@ -163,7 +163,7 @@ def main() -> int:
         print("Tray icon needs the AppIndicator library "
               "(Fedora: libappindicator-gtk3, Ubuntu/Debian: gir1.2-ayatanaappindicator3-0.1).", file=sys.stderr)
         return 1
-    if not ortak.ayar_oku().get("tepsi", True):
+    if not ortak.ayar_oku().get("tepsi", True) or ortak.eklenti_acik():
         return 0
     ortak.DURUM_KLASORU.mkdir(parents=True, exist_ok=True)
     kilit = open(ortak.DURUM_KLASORU / "tepsi.kilit", "w")

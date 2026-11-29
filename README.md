@@ -21,7 +21,8 @@
 | **WireGuard** | Imports `.conf` files (your own server, Windscribe/Mullvad/Proton config generators, AmneziaVPN's WireGuard export) into NetworkManager. Each connection gets an on/off switch and a DNS choice. |
 | **DNS** | From the connection file, Cloudflare, Quad9, Google, AdGuard, Mullvad, NextDNS (with your profile ID) or your own servers, optionally encrypted with DNS over TLS. The `DNS =` line of the saved `.conf` file is rewritten to match, so an exported file always reflects what is in use. |
 | **Tailscale** | A small system service keeps your Tailscale devices reachable while another VPN sends all traffic into its tunnel. Only Tailscale's own addresses are affected; everything else still goes through the VPN. |
-| **Top bar icon** | Quick switches for every VPN, and the icon shows a lock while one is on. |
+| **Top bar indicator** | On GNOME a small extension puts Tunelux in the top bar next to your other extensions: a switch for every VPN, and the icon shows a lock while one is on. Other desktops get a tray icon instead. |
+| **Warning** | If a VPN is on that Tunelux does not manage (Mullvad, Proton VPN, NordVPN, OpenVPN …), Tunelux says so: two VPNs at the same time can mix up your traffic. |
 | **Dash shortcuts** | Right-click Tunelux in the dash or taskbar: *Windscribe on/off*, *WireGuard on/off* (the last connection used) and *Turn every VPN off*, each with a notification. |
 
 By default only one VPN is on at a time: turning one on turns the others off, because two
@@ -32,19 +33,26 @@ tunnels that both want all traffic fight over the routes. This can be changed in
 ### Fedora / RHEL (.rpm)
 
 ```sh
-sudo dnf install ./tunelux-0.2.1-1.noarch.rpm
+sudo dnf install ./tunelux-0.3.0-1.noarch.rpm
 ```
 
 ### Debian / Ubuntu (.deb)
 
 ```sh
-sudo apt install ./tunelux_0.2.1_all.deb
+sudo apt install ./tunelux_0.3.0_all.deb
 ```
 
 The package enables `tunelux-tailscale-uyum.service`. It does nothing until Tailscale is running.
 
-On GNOME the top bar icon needs the *AppIndicator and KStatusNotifierItem Support* extension
-(Fedora: `gnome-shell-extension-appindicator`, already part of Ubuntu).
+On GNOME, turn on the top bar indicator after installing (log out and back in once first, so
+GNOME Shell sees the new extension):
+
+```sh
+gnome-extensions enable tunelux@abdullahnil.github.io
+```
+
+Without the extension Tunelux shows a tray icon instead, which on GNOME needs the
+*AppIndicator and KStatusNotifierItem Support* extension (Fedora: `gnome-shell-extension-appindicator`).
 
 ### From source
 
@@ -102,6 +110,18 @@ Tunelux tells you when a file had them.
 > server only speaks plain DNS cannot resolve anything and drops after a few seconds. Tunelux
 > sets the right mode on each connection so this does not happen.
 
+### Top bar indicator and performance
+
+The GNOME extension has no timers. Its icon follows NetworkManager's own signals (a tunnel
+appears or disappears), and it runs `tunelux status` only when you open its menu. Extensions that
+start a process every few seconds can make games stutter; this one does not.
+
+### Other VPN apps
+
+Tunelux leaves other VPN apps alone: their tunnels are never turned off by the "one VPN at a time"
+setting. It only reads `/sys/class/net` to notice them and shows a warning in the window and in the
+top bar menu when one is on.
+
 ### Tailscale next to another VPN
 
 Tailscale devices use addresses in `100.64.0.0/10`. Full-tunnel VPNs add routing rules that
@@ -123,7 +143,7 @@ Stop it with `sudo systemctl disable --now tunelux-tailscale-uyum`; its rules ar
 
 ```
 tunelux                          Open the app
-tunelux status                   Print the VPN status as JSON
+tunelux status [--no-windscribe] Print the VPN status as JSON
 tunelux windscribe on [LOCATION] Connect Windscribe (city, nickname, country code or "best")
 tunelux windscribe off           Disconnect Windscribe
 tunelux windscribe toggle        Connect if off, disconnect if on

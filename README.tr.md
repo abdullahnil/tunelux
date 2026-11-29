@@ -21,7 +21,8 @@
 | **WireGuard** | `.conf` dosyalarını (kendi sunucun, Windscribe/Mullvad/Proton yapılandırma üreticileri, AmneziaVPN'in WireGuard dışa aktarımı) NetworkManager'a ekler. Her bağlantının bir aç/kapa düğmesi ve DNS seçimi olur. |
 | **DNS** | Bağlantı dosyasındaki, Cloudflare, Quad9, Google, AdGuard, Mullvad, NextDNS (profil kimliğinle) ya da kendi sunucuların; istersen DNS over TLS ile şifreli. Kayıtlı `.conf` dosyasındaki `DNS =` satırı da buna göre yeniden yazılır, yani dışa aktarılan dosya her zaman kullanılanla aynıdır. |
 | **Tailscale** | Küçük bir sistem servisi, başka bir VPN bütün trafiği kendi tüneline gönderirken Tailscale cihazlarına erişimi korur. Yalnızca Tailscale'in kendi adresleri etkilenir; geri kalan her şey VPN'den gider. |
-| **Üst çubuk simgesi** | Her VPN için hızlı aç/kapa; bir VPN açıkken simgede kilit görünür. |
+| **Üst çubuk göstergesi** | GNOME'da küçük bir eklenti Tunelux'u üst çubukta diğer eklentilerinin yanına koyar: her VPN için bir aç/kapa düğmesi; bir VPN açıkken simgede kilit görünür. Diğer masaüstlerinde bunun yerine tepsi simgesi çıkar. |
+| **Uyarı** | Tunelux'un yönetmediği bir VPN açıksa (Mullvad, Proton VPN, NordVPN, OpenVPN …) Tunelux bunu söyler: aynı anda iki VPN trafiğini karıştırabilir. |
 | **Dash kısayolları** | Dash'te ya da görev çubuğunda Tunelux'a sağ tıkla: *Windscribe aç/kapat*, *WireGuard aç/kapat* (son kullanılan bağlantı) ve *Bütün VPN'leri kapat*; her biri sonucu bildirimle gösterir. |
 
 Varsayılan olarak aynı anda tek VPN açık olur: biri açılınca diğerleri kapanır, çünkü bütün
@@ -32,19 +33,26 @@ trafiği isteyen iki tünel yönlendirmede birbiriyle çakışır. Bu, Tercihler
 ### Fedora / RHEL (.rpm)
 
 ```sh
-sudo dnf install ./tunelux-0.2.1-1.noarch.rpm
+sudo dnf install ./tunelux-0.3.0-1.noarch.rpm
 ```
 
 ### Debian / Ubuntu (.deb)
 
 ```sh
-sudo apt install ./tunelux_0.2.1_all.deb
+sudo apt install ./tunelux_0.3.0_all.deb
 ```
 
 Paket `tunelux-tailscale-uyum.service` servisini açar. Tailscale çalışmıyorsa hiçbir şey yapmaz.
 
-GNOME'da üst çubuk simgesi için *AppIndicator and KStatusNotifierItem Support* eklentisi gerekir
-(Fedora: `gnome-shell-extension-appindicator`, Ubuntu'da zaten var).
+GNOME'da kurulumdan sonra üst çubuk göstergesini aç (GNOME Shell yeni eklentiyi görsün diye önce
+bir kez oturumu kapatıp aç):
+
+```sh
+gnome-extensions enable tunelux@abdullahnil.github.io
+```
+
+Eklenti olmadan Tunelux bunun yerine tepsi simgesi gösterir; bu da GNOME'da *AppIndicator and
+KStatusNotifierItem Support* eklentisini gerektirir (Fedora: `gnome-shell-extension-appindicator`).
 
 ### Kaynaktan
 
@@ -100,6 +108,18 @@ Dosyada böyle satırlar varsa Tunelux bunu söyler.
 > yalnızca düz DNS konuşan bir VPN hiçbir adı çözemez ve birkaç saniye sonra düşer. Tunelux her
 > bağlantıya doğru kipi ayarlar, böylece bu olmaz.
 
+### Üst çubuk göstergesi ve performans
+
+GNOME eklentisinde hiç zamanlayıcı yok. Simgesi NetworkManager'ın kendi bildirimlerini izler (bir
+tünel açılır ya da kapanır) ve `tunelux status` komutunu yalnızca menüsünü açtığında çalıştırır.
+Birkaç saniyede bir komut çalıştıran eklentiler oyunlarda takılmaya yol açabilir; bu eklenti açmaz.
+
+### Diğer VPN uygulamaları
+
+Tunelux diğer VPN uygulamalarına dokunmaz: "aynı anda tek VPN" ayarı onların tünellerini kapatmaz.
+Onları fark etmek için yalnızca `/sys/class/net` klasörünü okur ve biri açıksa pencerede ve üst çubuk
+menüsünde uyarı gösterir.
+
 ### Başka bir VPN'in yanında Tailscale
 
 Tailscale cihazları `100.64.0.0/10` aralığındaki adresleri kullanır. Bütün trafiği tünele gönderen
@@ -122,7 +142,7 @@ kuralları da kaldırılır.
 
 ```
 tunelux                          Uygulamayı aç
-tunelux status                   VPN durumunu JSON olarak yaz
+tunelux status [--no-windscribe] VPN durumunu JSON olarak yaz
 tunelux windscribe on [KONUM]    Windscribe'ı bağla (şehir, takma ad, ülke kodu ya da "best")
 tunelux windscribe off           Windscribe bağlantısını kes
 tunelux windscribe toggle        Kapalıysa bağla, açıksa kes

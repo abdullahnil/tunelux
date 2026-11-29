@@ -112,6 +112,10 @@ TR = {
     "{name} is off": "{name} kapatıldı",
     "All VPNs are off": "Bütün VPN'ler kapatıldı",
 
+    # dışarıdan açılmış VPN uyarısı
+    "{vpn} is on outside Tunelux. Two VPNs at the same time can mix up your traffic; turn one of them off.":
+        "{vpn} Tunelux dışından açık. Aynı anda iki VPN trafiğini karıştırabilir; birini kapat.",
+
     # tepsi
     "No VPN connections yet": "Henüz VPN bağlantısı yok",
     "No VPN is on": "Açık VPN yok",

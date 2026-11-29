@@ -218,6 +218,9 @@ class Pencere(Adw.ApplicationWindow):
         self.bildirimler.set_child(sayfa)
         govde = Adw.ToolbarView()
         govde.add_top_bar(ust)
+        # Tunelux dışından açılmış bir VPN varsa uyarı
+        self.uyari = Adw.Banner(revealed=False)
+        govde.add_top_bar(self.uyari)
         govde.set_content(self.bildirimler)
         self.set_content(govde)
 
@@ -304,6 +307,7 @@ class Pencere(Adw.ApplicationWindow):
                     wg_hata = str(e)
             ts = tailscale.durum()
             uyum = (tailscale.uyum_kurulu(), tailscale.uyum_aktif())
+            self._disari = islemler.dis_vpnler(wg)
             return ws, wg, wg_hata, ts, uyum
 
         def bitti(veri):
@@ -317,6 +321,11 @@ class Pencere(Adw.ApplicationWindow):
         arka_planda(topla, bitti, hata)
 
     def _goster(self, ws, wg, wg_hata, ts, uyum, tam=False):
+        adlar = sorted({d["ad"] for d in self._disari})
+        if adlar:
+            self.uyari.set_title(_("{vpn} is on outside Tunelux. Two VPNs at the same time can mix up "
+                                   "your traffic; turn one of them off.").format(vpn=", ".join(adlar)))
+        self.uyari.set_revealed(bool(adlar))
         # Windscribe (ws None ise bu turda sorulmadı: son bilinen durum kalır)
         if ws is not None and not self._ws_bekliyor:
             self._sessiz = True
@@ -367,6 +376,7 @@ class Pencere(Adw.ApplicationWindow):
 
     _ws_bekliyor = False
     _uyum_bekliyor = False
+    _disari: list = []
 
     # ---------- Windscribe ----------
 
@@ -533,7 +543,7 @@ class Uygulama(Adw.Application):
 
 
 def tepsiyi_baslat():
-    if ortak.ayar_oku().get("tepsi", True):
+    if ortak.ayar_oku().get("tepsi", True) and not ortak.eklenti_acik():
         subprocess.Popen([sys.executable, "-P", "-m", "tunelux", "tray"], start_new_session=True,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 

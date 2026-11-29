@@ -1,6 +1,7 @@
 """Usage:
   tunelux                          Open the app
-  tunelux status                   Print the VPN status as JSON
+  tunelux status [--no-windscribe] Print the VPN status as JSON
+                                   (--no-windscribe: do not ask the Windscribe app)
   tunelux windscribe on [LOCATION] Connect Windscribe (city, nickname, country code or "best")
   tunelux windscribe off           Disconnect Windscribe
   tunelux windscribe toggle        Connect if off, disconnect if on
@@ -41,7 +42,8 @@ def main() -> int:
         from . import islemler, wireguard
         from .ceviri import _
         if komut == "status":
-            print(json.dumps(islemler.ozet(), ensure_ascii=False, indent=2, default=str))
+            ozet = islemler.ozet(windscribe_sor="--no-windscribe" not in arg)
+            print(json.dumps(ozet, ensure_ascii=False, indent=2, default=str))
         elif komut == "windscribe" and arg[1:2] == ["on"]:
             islemler.windscribe_ac(arg[2] if len(arg) > 2 else None)
         elif komut == "windscribe" and arg[1:2] == ["off"]:

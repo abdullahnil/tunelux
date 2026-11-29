@@ -55,8 +55,17 @@ systemctl daemon-reload >/dev/null 2>&1 || :
 /usr/share/icons/hicolor/symbolic/apps/io.github.abdullahnil.Tunelux-bagli-symbolic.svg
 %config(noreplace) /etc/xdg/autostart/io.github.abdullahnil.Tunelux.tray.desktop
 /usr/lib/systemd/system/tunelux-tailscale-uyum.service
+/usr/share/gnome-shell/extensions/tunelux@abdullahnil.github.io/
 
 %changelog
+* Sun Nov 29 2026 abdullahnil - 0.3.0-1
+- GNOME Shell top bar indicator (extension tunelux@abdullahnil.github.io) next to the
+  other extensions: VPN switches, lock icon while a VPN is on; no timers, it follows
+  NetworkManager signals and runs tunelux only when the menu opens
+- Warning when a VPN is on outside Tunelux (Mullvad, Proton, NordVPN, OpenVPN …)
+- The GTK tray icon steps aside while the extension is on
+- tunelux status --no-windscribe
+
 * Sun Nov 29 2026 abdullahnil - 0.2.1-1
 - Windscribe is no longer checked in the background: windscribe-cli starts the
   Windscribe app, so closing Windscribe made it come back. Tunelux now asks only

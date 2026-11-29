@@ -4,7 +4,7 @@ With the "one VPN at a time" setting (default), turning one VPN on first turns t
 others off: two tunnels that both want all traffic would fight over the routes.
 """
 
-from . import ortak, windscribe, wireguard
+from . import algila, ortak, windscribe, wireguard
 from .ortak import KomutHatasi
 
 
@@ -86,13 +86,35 @@ def hepsini_kapat() -> None:
             windscribe.kes()
 
 
+def dis_vpnler(wg: list[dict] | None = None) -> list[dict]:
+    if wg is None:
+        try:
+            wg = wireguard.baglantilar() if wireguard.nm_var() else []
+        except KomutHatasi:
+            wg = []
+    bizimkiler = {b["ad"] for b in wg} | {b["cihaz"] for b in wg if b.get("cihaz")}
+    return algila.dis_vpnler(bizimkiler, windscribe.kurulu())
+
+
 def ozet(windscribe_sor: bool = True) -> dict:
-    """Tepsi ve komut satırı için toplu durum. windscribe_sor=False ise Windscribe'a hiç sorulmaz."""
-    sonuc = {"windscribe": windscribe.durum() if windscribe.kurulu() and windscribe_sor else None,
-             "wireguard": []}
+    """Tepsi, eklenti ve komut satırı için toplu durum.
+
+    windscribe_sor=False ise windscribe-cli'ye hiç sorulmaz; Windscribe'ın açık olup
+    olmadığı yalnızca tünel arayüzünden anlaşılır (windscribe["tunel"]).
+    """
+    ws = None
+    if windscribe.kurulu():
+        ws = windscribe.durum() if windscribe_sor else None
+        if ws is not None:
+            ws["tunel"] = algila.windscribe_tuneli_acik()
+    sonuc = {"windscribe": ws, "windscribe_kurulu": windscribe.kurulu(),
+             "windscribe_tunel": algila.windscribe_tuneli_acik(), "wireguard": [], "disari": []}
+    wg = []
     if wireguard.nm_var():
         try:
-            sonuc["wireguard"] = [{k: b[k] for k in ("ad", "aktif", "dns")} for b in wireguard.baglantilar()]
+            wg = wireguard.baglantilar()
+            sonuc["wireguard"] = [{k: b[k] for k in ("ad", "aktif", "dns")} for b in wg]
         except KomutHatasi:
             pass
+    sonuc["disari"] = dis_vpnler(wg)
     return sonuc

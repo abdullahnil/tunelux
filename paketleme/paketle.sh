@@ -29,6 +29,8 @@ install -m 644 veri/tunelux.desktop "$K/usr/share/applications/$KIMLIK.desktop"
 install -m 644 "veri/$KIMLIK.svg" "$K/usr/share/icons/hicolor/scalable/apps/"
 install -m 644 veri/$KIMLIK-symbolic.svg veri/$KIMLIK-bagli-symbolic.svg "$K/usr/share/icons/hicolor/symbolic/apps/"
 install -m 644 veri/tunelux-tray.desktop "$K/etc/xdg/autostart/$KIMLIK.tray.desktop"
+install -d "$K/usr/share/gnome-shell/extensions"
+cp -r "eklenti/tunelux@abdullahnil.github.io" "$K/usr/share/gnome-shell/extensions/"
 sed "s|@LIBEXECDIR@|/usr/libexec/tunelux|g" systemd/tunelux-tailscale-uyum.service \
     > "$K/usr/lib/systemd/system/tunelux-tailscale-uyum.service"
 install -m 644 README.md README.tr.md "$K/usr/share/doc/tunelux/"
