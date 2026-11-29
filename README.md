@@ -11,6 +11,12 @@
 
 <p align="center"><a href="README.tr.md">Türkçe</a></p>
 
+<p align="center">
+  <img src="docs/screenshots/window-dns.png" width="380" alt="Tunelux window: Windscribe, WireGuard connections with DNS choice, Tailscale">
+  &nbsp;
+  <img src="docs/screenshots/top-bar-menu.png" width="420" alt="Top bar pill and its right-click menu">
+</p>
+
 ---
 
 ## What it does
@@ -42,6 +48,25 @@ sudo dnf install ./tunelux-0.5.0-1.noarch.rpm
 sudo apt install ./tunelux_0.5.0_all.deb
 ```
 
+### Arch Linux / Manjaro / EndeavourOS
+
+Install the package from the release:
+
+```sh
+sudo pacman -U ./tunelux-0.5.0-1-any.pkg.tar.zst
+```
+
+or build it yourself with the PKGBUILD:
+
+```sh
+git clone https://github.com/abdullahnil/tunelux
+cd tunelux/paketleme/arch
+makepkg -si
+```
+
+All packages are built from the release files; download them from the
+[Releases](https://github.com/abdullahnil/tunelux/releases) page.
+
 The package enables `tunelux-tailscale-uyum.service`. It does nothing until Tailscale is running.
 
 On GNOME, turn on the top bar indicator after installing (log out and back in once first, so
@@ -64,6 +89,19 @@ PYTHONPATH=. python3 -P -m tunelux
 
 Running from source does not install the Tailscale service; build the packages with
 `./paketleme/paketle.sh` for that.
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Main window](docs/screenshots/window.png) | ![Warning when another VPN is on](docs/screenshots/window-warning.png) |
+| The main window | A VPN turned on outside Tunelux is flagged |
+
+**Top bar looks** (Preferences → Top bar look): simple icons, text, or the single tunnel icon
+
+<img src="docs/screenshots/top-bar-looks.png" width="400" alt="The three top bar looks">
+
+The screenshots use sample data (documentation IP ranges, example connection names).
 
 ## Requirements
 

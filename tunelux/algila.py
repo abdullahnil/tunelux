@@ -23,6 +23,7 @@ BILINEN = (
     ("wg", "WireGuard"),
 )
 YOK_SAYILAN = ("lo", "tailscale")   # Tailscale VPN'lerle yan yana çalışabilir
+IFF_TAP = 0x0002   # tun_flags: tap (Ethernet) arayüzü; sanal makineler ve konteynerler de kullanır
 
 
 def tur(arayuz: str) -> str | None:
@@ -32,9 +33,15 @@ def tur(arayuz: str) -> str | None:
             return "wireguard"
     except OSError:
         return None
-    if (NET / arayuz / "tun_flags").exists():
-        return "tun"
-    return None
+    try:
+        bayrak = int((NET / arayuz / "tun_flags").read_text().strip(), 16)
+    except (OSError, ValueError):
+        return None
+    if bayrak & IFF_TAP:
+        # tap: sanal makinelerin (vnetN), konteynerlerin (pasta/slirp) ağı da tap'tır;
+        # yalnızca OpenVPN'in tap kipi gibi adı tanınanlar VPN sayılır
+        return "tap" if arayuz.startswith(("tap", "ovpn")) else None
+    return "tun"
 
 
 def tuneller() -> list[str]:

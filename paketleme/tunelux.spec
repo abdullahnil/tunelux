@@ -60,6 +60,8 @@ systemctl daemon-reload >/dev/null 2>&1 || :
 %changelog
 * Mon Nov 30 2026 abdullahnil - 0.5.0-1
 - Top bar position: left, center or right (Preferences → Top bar position), applied at once
+- Arch Linux package (PKGBUILD)
+- Fix: tap interfaces of virtual machines and containers no longer count as "another VPN"
 
 * Sun Nov 29 2026 abdullahnil - 0.4.2-1
 - Fix: the top bar pill did not show on GNOME 48+ (the panel button sizes itself from

@@ -11,6 +11,12 @@
 
 <p align="center"><a href="README.md">English</a></p>
 
+<p align="center">
+  <img src="docs/screenshots/window-tr.png" width="380" alt="Tunelux penceresi: Windscribe, DNS seçimli WireGuard bağlantıları, Tailscale">
+  &nbsp;
+  <img src="docs/screenshots/top-bar-menu.png" width="420" alt="Üst çubuk kapsülü ve sağ tık menüsü">
+</p>
+
 ---
 
 ## Ne yapar
@@ -42,6 +48,25 @@ sudo dnf install ./tunelux-0.5.0-1.noarch.rpm
 sudo apt install ./tunelux_0.5.0_all.deb
 ```
 
+### Arch Linux / Manjaro / EndeavourOS
+
+Sürümdeki paketi kur:
+
+```sh
+sudo pacman -U ./tunelux-0.5.0-1-any.pkg.tar.zst
+```
+
+ya da PKGBUILD ile kendin derle:
+
+```sh
+git clone https://github.com/abdullahnil/tunelux
+cd tunelux/paketleme/arch
+makepkg -si
+```
+
+Bütün paketler sürüm dosyalarından derlenir; [Releases](https://github.com/abdullahnil/tunelux/releases)
+sayfasından indirebilirsin.
+
 Paket `tunelux-tailscale-uyum.service` servisini açar. Tailscale çalışmıyorsa hiçbir şey yapmaz.
 
 GNOME'da kurulumdan sonra üst çubuk göstergesini aç (GNOME Shell yeni eklentiyi görsün diye önce
@@ -63,6 +88,19 @@ PYTHONPATH=. python3 -P -m tunelux
 ```
 
 Kaynaktan çalıştırınca Tailscale servisi kurulmaz; bunun için `./paketleme/paketle.sh` ile paket oluştur.
+
+## Ekran görüntüleri
+
+| | |
+|---|---|
+| ![Ana pencere](docs/screenshots/window.png) | ![Başka bir VPN açıkken uyarı](docs/screenshots/window-warning.png) |
+| Ana pencere | Tunelux dışından açılmış bir VPN için uyarı |
+
+**Üst çubuk görünümleri** (Tercihler → Üst çubuk görünümü): sade simgeler, yazı ya da tek tünel simgesi
+
+<img src="docs/screenshots/top-bar-looks.png" width="400" alt="Üç üst çubuk görünümü">
+
+Ekran görüntülerinde örnek veriler var (belgeler için ayrılmış IP aralıkları, örnek bağlantı adları).
 
 ## Gerekenler
 
