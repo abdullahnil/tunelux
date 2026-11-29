@@ -22,6 +22,7 @@
 | **DNS** | Bağlantı dosyasındaki, Cloudflare, Quad9, Google, AdGuard, Mullvad, NextDNS (profil kimliğinle) ya da kendi sunucuların; istersen DNS over TLS ile şifreli. Kayıtlı `.conf` dosyasındaki `DNS =` satırı da buna göre yeniden yazılır, yani dışa aktarılan dosya her zaman kullanılanla aynıdır. |
 | **Tailscale** | Küçük bir sistem servisi, başka bir VPN bütün trafiği kendi tüneline gönderirken Tailscale cihazlarına erişimi korur. Yalnızca Tailscale'in kendi adresleri etkilenir; geri kalan her şey VPN'den gider. |
 | **Üst çubuk simgesi** | Her VPN için hızlı aç/kapa; bir VPN açıkken simgede kilit görünür. |
+| **Dash kısayolları** | Dash'te ya da görev çubuğunda Tunelux'a sağ tıkla: *Windscribe aç/kapat*, *WireGuard aç/kapat* (son kullanılan bağlantı) ve *Bütün VPN'leri kapat*; her biri sonucu bildirimle gösterir. |
 
 Varsayılan olarak aynı anda tek VPN açık olur: biri açılınca diğerleri kapanır, çünkü bütün
 trafiği isteyen iki tünel yönlendirmede birbiriyle çakışır. Bu, Tercihler'den değiştirilebilir.
@@ -31,13 +32,13 @@ trafiği isteyen iki tünel yönlendirmede birbiriyle çakışır. Bu, Tercihler
 ### Fedora / RHEL (.rpm)
 
 ```sh
-sudo dnf install ./tunelux-0.1.0-1.noarch.rpm
+sudo dnf install ./tunelux-0.2.0-1.noarch.rpm
 ```
 
 ### Debian / Ubuntu (.deb)
 
 ```sh
-sudo apt install ./tunelux_0.1.0_all.deb
+sudo apt install ./tunelux_0.2.0_all.deb
 ```
 
 Paket `tunelux-tailscale-uyum.service` servisini açar. Tailscale çalışmıyorsa hiçbir şey yapmaz.
@@ -118,11 +119,16 @@ tunelux                          Uygulamayı aç
 tunelux status                   VPN durumunu JSON olarak yaz
 tunelux windscribe on [KONUM]    Windscribe'ı bağla (şehir, takma ad, ülke kodu ya da "best")
 tunelux windscribe off           Windscribe bağlantısını kes
+tunelux windscribe toggle        Kapalıysa bağla, açıksa kes
 tunelux wg up AD                 Bir WireGuard bağlantısını aç
 tunelux wg down AD               Bir WireGuard bağlantısını kapat
+tunelux wg toggle [AD]           Bağlantıyı aç/kapat (verilmezse son kullanılan)
 tunelux wg import DOSYA.conf     WireGuard bağlantısı ekle
+tunelux off                      Bütün VPN'leri kapat
 tunelux tray                     Üst çubuk simgesini göster
 ```
+
+Sonucu masaüstü bildirimiyle görmek için `--notify` ekle (dash kısayolları bunu kullanır).
 
 ## Dosyalar
 

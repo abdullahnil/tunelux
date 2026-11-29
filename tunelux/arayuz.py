@@ -222,6 +222,12 @@ class Pencere(Adw.ApplicationWindow):
         # ---------- Windscribe ----------
         grup = Adw.PreferencesGroup(title="Windscribe",
                                     description=_("Turns the official Windscribe app's VPN on and off"))
+        self.ws_uygulamasi = Gio.DesktopAppInfo.new("windscribe.desktop")
+        if self.ws_uygulamasi:
+            ac = Gtk.Button(label=_("Open Windscribe"), css_classes=["flat"], valign=Gtk.Align.CENTER,
+                            tooltip_text=_("Open the Windscribe app for its settings, favourites and account"))
+            ac.connect("clicked", lambda *_a: self._windscribe_ac())
+            grup.set_header_suffix(ac)
         self.ws_satiri = Adw.ActionRow(title=_("Windscribe VPN"), subtitle=_("Checking…"))
         self.ws_anahtar = Gtk.Switch(valign=Gtk.Align.CENTER, sensitive=False)
         self.ws_anahtar.connect("notify::active", self._ws_anahtar)
@@ -352,6 +358,12 @@ class Pencere(Adw.ApplicationWindow):
     _uyum_bekliyor = False
 
     # ---------- Windscribe ----------
+
+    def _windscribe_ac(self):
+        try:
+            self.ws_uygulamasi.launch([], self.get_display().get_app_launch_context())
+        except GLib.Error as e:
+            self.bildir(e.message)
 
     def _ws_anahtar(self, anahtar, _p):
         if self._sessiz:

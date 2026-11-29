@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-SURUM = "0.1.0"
+SURUM = "0.2.0"
 UYGULAMA_KIMLIGI = "io.github.abdullahnil.Tunelux"
 UYUM_SERVISI = "tunelux-tailscale-uyum.service"
 
@@ -23,6 +23,7 @@ VARSAYILAN_AYAR = {
     "tepsi": True,          # üst çubukta simge gösterilsin mi
     "tek_vpn": True,        # bir VPN açılınca diğerleri kapansın mı
     "windscribe_konum": "", # boşsa Windscribe'ın son kullandığı konum
+    "son_wg": "",           # dash'teki "WireGuard aç/kapat" kısayolunun kullanacağı bağlantı
     "wg": {},               # bağlantı adı → {"dns": seçim, "nextdns": profil, "ozel": "1.1.1.1 ...", "dot": bool}
 }
 

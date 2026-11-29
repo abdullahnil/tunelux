@@ -12,3 +12,19 @@ Categories=Network;
 Keywords=vpn;wireguard;windscribe;tailscale;dns;nextdns;tünel;
 StartupNotify=true
 StartupWMClass=io.github.abdullahnil.Tunelux
+Actions=windscribe;wireguard;kapat;
+
+[Desktop Action windscribe]
+Name=Windscribe on/off
+Name[tr]=Windscribe aç/kapat
+Exec=tunelux windscribe toggle --notify
+
+[Desktop Action wireguard]
+Name=WireGuard on/off (last used)
+Name[tr]=WireGuard aç/kapat (son kullanılan)
+Exec=tunelux wg toggle --notify
+
+[Desktop Action kapat]
+Name=Turn every VPN off
+Name[tr]=Bütün VPN'leri kapat
+Exec=tunelux off --notify

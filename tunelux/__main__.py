@@ -3,18 +3,33 @@
   tunelux status                   Print the VPN status as JSON
   tunelux windscribe on [LOCATION] Connect Windscribe (city, nickname, country code or "best")
   tunelux windscribe off           Disconnect Windscribe
+  tunelux windscribe toggle        Connect if off, disconnect if on
   tunelux wg up NAME               Turn a WireGuard connection on
   tunelux wg down NAME             Turn a WireGuard connection off
+  tunelux wg toggle [NAME]         Turn a connection on/off (default: the last one used)
   tunelux wg import FILE.conf      Add a WireGuard connection
+  tunelux off                      Turn every VPN off
   tunelux tray                     Show the top bar icon
+
+Add --notify to show the result as a desktop notification.
 """
 
 import json
+import shutil
+import subprocess
 import sys
+
+
+def _bildir(baslik: str, govde: str = "", hata: bool = False) -> None:
+    if shutil.which("notify-send"):
+        subprocess.run(["notify-send", "-a", "Tunelux", "-i",
+                        "dialog-error" if hata else "io.github.abdullahnil.Tunelux", baslik, govde])
 
 
 def main() -> int:
     arg = sys.argv[1:]
+    bildir = "--notify" in arg
+    arg = [a for a in arg if a != "--notify"]
     komut = arg[0] if arg else ""
     try:
         if komut in ("", "app"):
@@ -24,12 +39,30 @@ def main() -> int:
             from .tepsi import main as tepsi
             return tepsi()
         from . import islemler, wireguard
+        from .ceviri import _
         if komut == "status":
             print(json.dumps(islemler.ozet(), ensure_ascii=False, indent=2, default=str))
         elif komut == "windscribe" and arg[1:2] == ["on"]:
             islemler.windscribe_ac(arg[2] if len(arg) > 2 else None)
         elif komut == "windscribe" and arg[1:2] == ["off"]:
             islemler.windscribe_kapat()
+        elif komut == "windscribe" and arg[1:2] == ["toggle"]:
+            acik = islemler.windscribe_degistir()
+            mesaj = _("Windscribe is connecting…") if acik else _("Windscribe is off")
+            print(mesaj)
+            if bildir:
+                _bildir(mesaj)
+        elif komut == "wg" and arg[1:2] == ["toggle"]:
+            ad, acik = islemler.wg_degistir(arg[2] if len(arg) > 2 else "")
+            mesaj = (_("{name} is on") if acik else _("{name} is off")).format(name=ad)
+            print(mesaj)
+            if bildir:
+                _bildir(mesaj)
+        elif komut == "off":
+            islemler.hepsini_kapat()
+            print(_("All VPNs are off"))
+            if bildir:
+                _bildir(_("All VPNs are off"))
         elif komut == "wg" and len(arg) == 3 and arg[1] == "up":
             islemler.wg_ac(arg[2])
         elif komut == "wg" and len(arg) == 3 and arg[1] == "down":
@@ -43,6 +76,8 @@ def main() -> int:
             return 0 if komut in ("-h", "--help", "help") else 1
     except Exception as e:   # noqa: BLE001
         print(f"tunelux: {e}", file=sys.stderr)
+        if bildir:
+            _bildir("Tunelux", str(e), hata=True)
         return 1
     return 0
 

@@ -57,6 +57,12 @@ systemctl daemon-reload >/dev/null 2>&1 || :
 /usr/lib/systemd/system/tunelux-tailscale-uyum.service
 
 %changelog
+* Sun Nov 29 2026 abdullahnil - 0.2.0-1
+- Quick switches in the dash / taskbar right-click menu: Windscribe on/off,
+  WireGuard on/off (last used), turn every VPN off; with a notification
+- "Open Windscribe" button next to the Windscribe section
+- New commands: tunelux windscribe toggle, tunelux wg toggle [NAME], tunelux off
+
 * Sun Nov 29 2026 abdullahnil - 0.1.0-1
 - First release: Windscribe on/off and location, WireGuard import with DNS choice
   (DNS over TLS), Tailscale compatibility service, top bar icon

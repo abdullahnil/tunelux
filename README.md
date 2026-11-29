@@ -22,6 +22,7 @@
 | **DNS** | From the connection file, Cloudflare, Quad9, Google, AdGuard, Mullvad, NextDNS (with your profile ID) or your own servers, optionally encrypted with DNS over TLS. The `DNS =` line of the saved `.conf` file is rewritten to match, so an exported file always reflects what is in use. |
 | **Tailscale** | A small system service keeps your Tailscale devices reachable while another VPN sends all traffic into its tunnel. Only Tailscale's own addresses are affected; everything else still goes through the VPN. |
 | **Top bar icon** | Quick switches for every VPN, and the icon shows a lock while one is on. |
+| **Dash shortcuts** | Right-click Tunelux in the dash or taskbar: *Windscribe on/off*, *WireGuard on/off* (the last connection used) and *Turn every VPN off*, each with a notification. |
 
 By default only one VPN is on at a time: turning one on turns the others off, because two
 tunnels that both want all traffic fight over the routes. This can be changed in Preferences.
@@ -31,13 +32,13 @@ tunnels that both want all traffic fight over the routes. This can be changed in
 ### Fedora / RHEL (.rpm)
 
 ```sh
-sudo dnf install ./tunelux-0.1.0-1.noarch.rpm
+sudo dnf install ./tunelux-0.2.0-1.noarch.rpm
 ```
 
 ### Debian / Ubuntu (.deb)
 
 ```sh
-sudo apt install ./tunelux_0.1.0_all.deb
+sudo apt install ./tunelux_0.2.0_all.deb
 ```
 
 The package enables `tunelux-tailscale-uyum.service`. It does nothing until Tailscale is running.
@@ -119,11 +120,16 @@ tunelux                          Open the app
 tunelux status                   Print the VPN status as JSON
 tunelux windscribe on [LOCATION] Connect Windscribe (city, nickname, country code or "best")
 tunelux windscribe off           Disconnect Windscribe
+tunelux windscribe toggle        Connect if off, disconnect if on
 tunelux wg up NAME               Turn a WireGuard connection on
 tunelux wg down NAME             Turn a WireGuard connection off
+tunelux wg toggle [NAME]         Turn a connection on/off (default: the last one used)
 tunelux wg import FILE.conf      Add a WireGuard connection
+tunelux off                      Turn every VPN off
 tunelux tray                     Show the top bar icon
 ```
+
+Add `--notify` to show the result as a desktop notification (the dash shortcuts do this).
 
 ## Files
 

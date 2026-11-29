@@ -100,6 +100,16 @@ TR = {
     "The helper service is not installed (it comes with the Tunelux package)":
         "Yardımcı servis kurulu değil (Tunelux paketiyle gelir)",
 
+    # Windscribe uygulaması ve hızlı geçiş
+    "Open Windscribe": "Windscribe'ı aç",
+    "Open the Windscribe app for its settings, favourites and account":
+        "Ayarlar, favoriler ve hesap için Windscribe uygulamasını aç",
+    "Windscribe is connecting…": "Windscribe bağlanıyor…",
+    "Windscribe is off": "Windscribe kapatıldı",
+    "{name} is on": "{name} açıldı",
+    "{name} is off": "{name} kapatıldı",
+    "All VPNs are off": "Bütün VPN'ler kapatıldı",
+
     # tepsi
     "No VPN connections yet": "Henüz VPN bağlantısı yok",
     "No VPN is on": "Açık VPN yok",

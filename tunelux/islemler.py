@@ -33,6 +33,9 @@ def windscribe_kapat() -> None:
 
 
 def wg_ac(ad: str) -> None:
+    ayar = ortak.ayar_oku()
+    ayar["son_wg"] = ad
+    ortak.ayar_yaz(ayar)
     if _tek_vpn():
         _wireguardlari_kapat(haric=ad)
         if windscribe.kurulu():
@@ -44,6 +47,43 @@ def wg_ac(ad: str) -> None:
 
 def wg_kapat(ad: str) -> None:
     wireguard.kapat(ad)
+
+
+def windscribe_degistir() -> bool:
+    """Açıksa kapatır, kapalıysa açar. Dönen: işlemden sonra açık mı."""
+    d = windscribe.durum()
+    if not d["hazir"]:
+        raise KomutHatasi(d["hata"] or "Windscribe is not ready")
+    if d["durum"] in ("bagli", "baglaniyor"):
+        windscribe_kapat()
+        return False
+    windscribe_ac()
+    return True
+
+
+def wg_degistir(ad: str = "") -> tuple[str, bool]:
+    """Verilen (yoksa son kullanılan, o da yoksa ilk) WireGuard bağlantısını açar/kapatır."""
+    liste = wireguard.baglantilar()
+    if not liste:
+        raise KomutHatasi("no WireGuard connections")
+    adlar = [b["ad"] for b in liste]
+    son = ortak.ayar_oku().get("son_wg", "")
+    ad = ad or (son if son in adlar else adlar[0])
+    if ad not in adlar:
+        raise KomutHatasi(f"no WireGuard connection named {ad}")
+    if next(b for b in liste if b["ad"] == ad)["aktif"]:
+        wg_kapat(ad)
+        return ad, False
+    wg_ac(ad)
+    return ad, True
+
+
+def hepsini_kapat() -> None:
+    _wireguardlari_kapat()
+    if windscribe.kurulu():
+        d = windscribe.durum()
+        if d["hazir"] and d["durum"] in ("bagli", "baglaniyor"):
+            windscribe.kes()
 
 
 def ozet() -> dict:
