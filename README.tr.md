@@ -33,13 +33,13 @@ trafiği isteyen iki tünel yönlendirmede birbiriyle çakışır. Bu, Tercihler
 ### Fedora / RHEL (.rpm)
 
 ```sh
-sudo dnf install ./tunelux-0.4.1-1.noarch.rpm
+sudo dnf install ./tunelux-0.4.2-1.noarch.rpm
 ```
 
 ### Debian / Ubuntu (.deb)
 
 ```sh
-sudo apt install ./tunelux_0.4.1_all.deb
+sudo apt install ./tunelux_0.4.2_all.deb
 ```
 
 Paket `tunelux-tailscale-uyum.service` servisini açar. Tailscale çalışmıyorsa hiçbir şey yapmaz.

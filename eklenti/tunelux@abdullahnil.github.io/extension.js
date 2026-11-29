@@ -112,12 +112,17 @@ class TuneluxGosterge extends PanelMenu.Button {
             this.add_action(this._sagTik);
         }
 
+        // Panel düğmesi boyutunu yalnızca İLK çocuğuna göre hesaplar: iki görünüm tek bir
+        // kutuda durur, yoksa kapsüle yer kalmaz ve hiç görünmez
+        this._icerik = new St.BoxLayout({y_align: Clutter.ActorAlign.CENTER});
+        this.add_child(this._icerik);
+
         // tek simge görünümü (ilk tasarım)
         this._tekSimge = new St.Icon({gicon: this._simge('tunelux-kapali'), style_class: 'system-status-icon'});
-        this.add_child(this._tekSimge);
+        this._icerik.add_child(this._tekSimge);
 
         this._kapsul = new St.BoxLayout({style_class: 'tunelux-kapsul', y_align: Clutter.ActorAlign.CENTER});
-        this.add_child(this._kapsul);
+        this._icerik.add_child(this._kapsul);
         this._ws = this._parca('tunelux-ws', _('Windscribe on/off'), () => this._calistir(['windscribe', 'toggle']));
         this._guc = this._parca('tunelux-guc', '', () => this._calistir(this._herhangi ? ['off'] : ['on']));
         this._wg = this._parca('tunelux-wg', _('WireGuard on/off'), () => this._calistir(['wg', 'toggle']));
@@ -166,9 +171,14 @@ class TuneluxGosterge extends PanelMenu.Button {
     }
 
     vfunc_event(event) {
-        if (this._yeniShell || this._tek)
+        // GNOME 48+: tıklamaları hareketler (gesture) yönetir; burada yapılacak bir şey yok.
+        // Üst sınıfın bu fonksiyonu yoktur, çağrılmamalı.
+        if (this._yeniShell)
+            return Clutter.EVENT_PROPAGATE;
+        // GNOME 46/47: üst sınıf her basışta menüyü açar
+        if (this._tek)
             return super.vfunc_event(event);
-        // GNOME 46/47 kapsül: üst sınıf her basışta menüyü açar; yalnızca sağ tıkta aç
+        // kapsülde yalnızca sağ tık menüyü açar; sol tık parçalara kalır
         if (event.type() === Clutter.EventType.BUTTON_PRESS && event.get_button() === Clutter.BUTTON_SECONDARY) {
             this.menu.toggle();
             return Clutter.EVENT_STOP;

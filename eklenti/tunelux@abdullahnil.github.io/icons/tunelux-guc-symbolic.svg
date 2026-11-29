@@ -1,7 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-  <!-- power -->
-  <g fill="none" stroke="#222222" stroke-width="1.7" stroke-linecap="round">
-    <path d="M8 1.3v6"/>
-    <path d="M4.6 3.6a5.6 5.6 0 1 0 6.8 0"/>
-  </g>
+  <!-- power (filled shapes only: GNOME recolours symbolic icons by fill) -->
+  <path fill="#222222" d="M11.940 3.757A6.4 6.4 0 1 1 4.060 3.757L5.106 5.096A4.7 4.7 0 1 0 10.894 5.096Z"/>
+  <rect x="7.15" y="0.8" width="1.7" height="7.4" rx="0.85" fill="#222222"/>
 </svg>

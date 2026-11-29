@@ -33,13 +33,13 @@ tunnels that both want all traffic fight over the routes. This can be changed in
 ### Fedora / RHEL (.rpm)
 
 ```sh
-sudo dnf install ./tunelux-0.4.1-1.noarch.rpm
+sudo dnf install ./tunelux-0.4.2-1.noarch.rpm
 ```
 
 ### Debian / Ubuntu (.deb)
 
 ```sh
-sudo apt install ./tunelux_0.4.1_all.deb
+sudo apt install ./tunelux_0.4.2_all.deb
 ```
 
 The package enables `tunelux-tailscale-uyum.service`. It does nothing until Tailscale is running.
