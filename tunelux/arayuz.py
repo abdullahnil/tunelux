@@ -234,7 +234,10 @@ class Pencere(Adw.ApplicationWindow):
         # ---------- Windscribe ----------
         grup = Adw.PreferencesGroup(title="Windscribe",
                                     description=_("Turns the official Windscribe app's VPN on and off"))
-        self.ws_uygulamasi = Gio.DesktopAppInfo.new("windscribe.desktop")
+        try:
+            self.ws_uygulamasi = Gio.DesktopAppInfo.new("windscribe.desktop")
+        except TypeError:   # yeni PyGObject, dosya yoksa None yerine hata verir
+            self.ws_uygulamasi = None
         if self.ws_uygulamasi:
             ac = Gtk.Button(label=_("Open Windscribe"), css_classes=["flat"], valign=Gtk.Align.CENTER,
                             tooltip_text=_("Open the Windscribe app for its settings, favourites and account"))

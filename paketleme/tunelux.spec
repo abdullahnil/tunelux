@@ -62,6 +62,10 @@ systemctl daemon-reload >/dev/null 2>&1 || :
 /usr/share/gnome-shell/extensions/tunelux@abdullahnil.github.io/
 
 %changelog
+* Mon Nov 30 2026 abdullahnil - 0.6.1-1
+- Fix: the window did not open when the Windscribe app was not installed; newer
+  PyGObject raises an error instead of returning None for a missing desktop file
+
 * Mon Nov 30 2026 abdullahnil - 0.6.0-1
 - Update notifications: a daily systemd user timer checks GitHub and shows a
   notification with an Update button; a banner in the window, an entry in the

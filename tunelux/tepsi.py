@@ -52,7 +52,10 @@ def _uygulamayi_ac():
     vermez (odak çalma koruması): pencere arkada ya da küçültülmüşse ortada hiçbir şey
     olmaz. Masaüstü dosyası üzerinden ve bir açma bağlamıyla başlatınca jeton da gider.
     """
-    bilgi = Gio.DesktopAppInfo.new(ortak.UYGULAMA_KIMLIGI + ".desktop")
+    try:
+        bilgi = Gio.DesktopAppInfo.new(ortak.UYGULAMA_KIMLIGI + ".desktop")
+    except TypeError:   # yeni PyGObject, dosya yoksa None yerine hata verir
+        bilgi = None
     if bilgi is not None:
         try:
             bilgi.launch([], Gdk.Display.get_default().get_app_launch_context())
