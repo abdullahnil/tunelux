@@ -286,13 +286,17 @@ TR = {
 
     # yerel ağ
     "Local network": "Yerel ağ",
-    "Keep the local network while a VPN is on": "VPN açıkken yerel ağı koru",
-    "The printer, NAS and TV on the network you are on stay reachable: their traffic goes out of your Ethernet or "
-    "Wi-Fi card and through the VPN's firewall. If a remote network uses the same addresses (e.g. 192.168.1.x), "
-    "the local one wins. Asks for your password once.":
-        "Bulunduğun ağdaki yazıcı, NAS ve TV erişilebilir kalır: onlara giden trafik Ethernet ya da Wi-Fi kartından "
-        "çıkar ve VPN'in güvenlik duvarından geçer. Uzaktaki bir ağ aynı adresleri kullanıyorsa (ör. 192.168.1.x) "
-        "yerel ağ kazanır. Parolan bir kez istenir.",
+    "Local network while a VPN is on": "VPN açıkken yerel ağ",
+    "Leave it to the VPN": "VPN'e bırak",
+    "Always allow": "Her zaman izin ver",
+    "Block": "Engelle",
+    "your setting": "senin ayarın",
+    "Allow: the printer, NAS and TV stay reachable, even if the VPN would cut them off (a remote network with the "
+    "same addresses then loses). Block: nothing on this network can be reached, for untrusted Wi-Fi. Asks for your "
+    "password once.":
+        "İzin ver: yazıcı, NAS ve TV, VPN kesecek olsa bile erişilebilir kalır (aynı adresleri kullanan uzak bir ağ "
+        "o zaman kaybeder). Engelle: bu ağdaki hiçbir şeye ulaşılamaz; güvenmediğin Wi-Fi'ler için. Parolan bir kez "
+        "istenir.",
     "Local network blocked by {vpn} · printer, NAS, TV": "Yerel ağ {vpn} tarafından engelli · yazıcı, NAS, TV",
     "Local network reachable · {networks}": "Yerel ağ erişilebilir · {networks}",
 

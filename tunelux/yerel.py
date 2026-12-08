@@ -32,14 +32,27 @@ SAHIPLER = (("utun", "ws"), ("CloudflareWARP", "cf"), ("tailscale", "ts"))
 GUVENLIK_DUVARLARI = {"ws": "windscribe", "cf": "cloudflare-warp"}
 
 
+ENGEL_ISARETI = "yerel-engel"
+KIPLER = ("vpn", "izin", "engel")   # VPN'e bırak | her zaman izin ver | engelle
+
+
 def koruma_acik() -> bool:
     return ortak.isaret_var(ISARET) or ortak.isaret_var(ESKI_ISARET)
 
 
-def koruma_ayarla(acik: bool) -> None:
-    ortak.isaret_ayarla(ISARET, acik)
-    if not acik and ortak.isaret_var(ESKI_ISARET):
-        ortak.isaret_ayarla(ESKI_ISARET, False)
+def kip() -> str:
+    if ortak.isaret_var(ENGEL_ISARETI):
+        return "engel"
+    return "izin" if koruma_acik() else "vpn"
+
+
+def kip_ayarla(yeni: str) -> None:
+    if yeni not in KIPLER:
+        raise ValueError(yeni)
+    isaretler = {ISARET: yeni == "izin", ENGEL_ISARETI: yeni == "engel"}
+    if ortak.isaret_var(ESKI_ISARET):
+        isaretler[ESKI_ISARET] = False
+    ortak.isaretleri_ayarla(isaretler)
 
 
 OZEL_ARALIKLAR = tuple(ipaddress.ip_network(a) for a in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
@@ -129,6 +142,9 @@ def durum(ws: dict | None, wg: list[dict], wp: dict | None) -> dict:
                 engelleyen.add("ws")
         elif bilgi.get("var") and not bilgi.get("gecer"):
             engelleyen.add(kimlik)
-    return {"aglar": aglar, "koruma": bool(d.get("koruma")) if d else koruma_acik(),
+    if d.get("engel_etkin") and acik:
+        engelleyen.add("kullanici")   # "Engelle": senin ayarın
+    kip_ = "engel" if d.get("engel") else ("izin" if d.get("koruma") else "vpn") if d else kip()
+    return {"aglar": aglar, "kip": kip_, "koruma": bool(d.get("koruma")) if d else koruma_acik(),
             "vpn": {k: k not in engelleyen for k in acik},
             "engelleyenler": sorted(engelleyen)}

@@ -192,8 +192,10 @@ Durumun altındaki satır yerel ağın erişilebilir olup olmadığını, değil
 söyler. Yerel ağa giden trafiğin nereye gittiğine (`ip route get`) ve güvenlik duvarlarına bakar;
 cihazlara hiçbir şey gönderilmez.
 
-**VPN açıkken yerel ağı koru** (her VPN için tek anahtar, ya da uyarının yanındaki *İzin ver*)
-yardımcı servise şunları yaptırır:
+**VPN açıkken yerel ağ** her VPN için üç seçenek sunar: *VPN'e bırak* (varsayılan: Tunelux karışmaz),
+*Engelle* (güvenmediğin Wi-Fi'ler için: VPN açıkken Tunelux'un kendi tablosu yerel ağa giden ve oradan
+gelen trafiği keser; DHCP ve IPv6 komşu bulma hariç) ve *Her zaman izin ver* (ya da uyarının
+yanındaki *İzin ver*); sonuncusu yardımcı servise şunları yaptırır:
 
 - her yerel ağa kendi Ethernet/Wi-Fi kartından giden bir rota, kendine ait bir tabloda (7731),
   her VPN'in kurallarının önünde bir kuralla;

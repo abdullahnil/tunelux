@@ -575,7 +575,7 @@ class Pencere(Adw.ApplicationWindow):
         self.yerel_yazi = Gtk.Label(css_classes=["caption"], wrap=True, justify=Gtk.Justification.CENTER)
         self.yerel_izin = Gtk.Button(label=_("Allow"), css_classes=["suggested-action"], visible=False,
                                      valign=Gtk.Align.CENTER)
-        self.yerel_izin.connect("clicked", lambda *_a: self.yerel_koru.set_active(True))
+        self.yerel_izin.connect("clicked", lambda *_a: self.yerel_koru.set_selected(1))
         for w in (self.yerel_simge, self.yerel_yazi, self.yerel_izin):
             self.yerel_kutusu.append(w)
         for w in (self.guc, self.durum_baslik, self.durum_alt, self.yerel_kutusu):
@@ -637,13 +637,15 @@ class Pencere(Adw.ApplicationWindow):
 
         # ---------- yerel ağ (her VPN için ortak) ----------
         yerel_grubu = Adw.PreferencesGroup(title=_("Local network"))
-        self.yerel_koru = Adw.SwitchRow(
-            title=_("Keep the local network while a VPN is on"),
-            subtitle=_("The printer, NAS and TV on the network you are on stay reachable: their traffic goes out "
-                       "of your Ethernet or Wi-Fi card and through the VPN's firewall. If a remote network uses the "
-                       "same addresses (e.g. 192.168.1.x), the local one wins. Asks for your password once."),
-            active=yerel.koruma_acik())
-        self.yerel_koru.connect("notify::active", self._yerel_koru_degisti)
+        self._yerel_kipler = [("vpn", _("Leave it to the VPN")), ("izin", _("Always allow")), ("engel", _("Block"))]
+        self.yerel_koru = Adw.ComboRow(
+            title=_("Local network while a VPN is on"),
+            subtitle=_("Allow: the printer, NAS and TV stay reachable, even if the VPN would cut them off (a remote "
+                       "network with the same addresses then loses). Block: nothing on this network can be reached, "
+                       "for untrusted Wi-Fi. Asks for your password once."),
+            model=Gtk.StringList.new([ad for _k, ad in self._yerel_kipler]))
+        self.yerel_koru.set_selected([k for k, _a in self._yerel_kipler].index(yerel.kip()))
+        self.yerel_koru.connect("notify::selected", self._yerel_koru_degisti)
         yerel_grubu.add(self.yerel_koru)
         sayfa.add(yerel_grubu)
 
@@ -999,10 +1001,11 @@ class Pencere(Adw.ApplicationWindow):
     def _yereli_goster(self):
         """Açık VPN'lerle yerel ağ erişilebilir mi: durum alanının altında tek satır."""
         # anahtar gerçek ayarı göstersin (başka yerden, ör. komut satırından değişmiş olabilir)
-        if "koruma" in self._yerel and self.yerel_koru.get_sensitive() and \
-                self.yerel_koru.get_active() != self._yerel["koruma"]:
+        kipler = [k for k, _a in self._yerel_kipler]
+        if self._yerel.get("kip") in kipler and self.yerel_koru.get_sensitive() and \
+                self.yerel_koru.get_selected() != kipler.index(self._yerel["kip"]):
             self._sessiz = True
-            self.yerel_koru.set_active(self._yerel["koruma"])
+            self.yerel_koru.set_selected(kipler.index(self._yerel["kip"]))
             self._sessiz = False
         vpn = {k: v for k, v in self._yerel.get("vpn", {}).items() if v is not None}
         aglar = ", ".join(self._yerel.get("aglar", []))
@@ -1010,7 +1013,7 @@ class Pencere(Adw.ApplicationWindow):
         if not aglar or not (vpn or self._yerel.get("engelleyenler")):
             self.yerel_kutusu.set_visible(False)
             return
-        adlar = {**{y.kimlik: y.ad for y in kayit.YUVALAR}, "ts": "Tailscale"}
+        adlar = {**{y.kimlik: y.ad for y in kayit.YUVALAR}, "ts": "Tailscale", "kullanici": _("your setting")}
         engelli = [adlar.get(k, k) for k in self._yerel.get("engelleyenler", [])]
         if engelli:
             self.yerel_simge.set_from_icon_name("dialog-warning-symbolic")
@@ -1018,13 +1021,14 @@ class Pencere(Adw.ApplicationWindow):
         else:
             self.yerel_simge.set_from_icon_name("network-workgroup-symbolic")
             self.yerel_yazi.set_label(_("Local network reachable · {networks}").format(networks=aglar))
-        self.yerel_izin.set_visible(bool(engelli) and not self.yerel_koru.get_active())
+        self.yerel_izin.set_visible(bool(engelli) and self._yerel.get("kip") == "vpn")
         self.yerel_kutusu.set_visible(True)
 
     def _yerel_koru_degisti(self, satir, _p):
         if self._sessiz:
             return
-        acik = satir.get_active()
+        onceki = yerel.kip()
+        secilen = self._yerel_kipler[satir.get_selected()][0]
         satir.set_sensitive(False)
         self.yerel_izin.set_sensitive(False)
 
@@ -1036,11 +1040,11 @@ class Pencere(Adw.ApplicationWindow):
 
         def hata(e):
             self._sessiz = True
-            satir.set_active(not acik)
+            satir.set_selected([k for k, _a in self._yerel_kipler].index(onceki))
             self._sessiz = False
             son()
             self.bildir(_("Cancelled") if str(e) == "cancelled" else str(e))
-        arka_planda(lambda: yerel.koruma_ayarla(acik), son, hata)
+        arka_planda(lambda: yerel.kip_ayarla(secilen), son, hata)
 
     def _guc_tiklandi(self):
         acik = self._herhangi_acik

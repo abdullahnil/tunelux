@@ -68,6 +68,11 @@ systemctl daemon-reload >/dev/null 2>&1 || :
 /usr/share/plasma/plasmoids/io.github.abdullahnil.tunelux/
 
 %changelog
+* Wed Dec 09 2026 abdullahnil - 0.12.0-1
+- Local network while a VPN is on: Leave it to the VPN (default), Always allow (the old
+  switch) or Block, for untrusted Wi-Fi: while a VPN is on, traffic to and from the local
+  network is dropped (DHCP and IPv6 neighbour discovery excepted); the VPN itself keeps working
+
 * Wed Dec 09 2026 abdullahnil - 0.11.1-1
 - Security: "Keep the local network" only counts networks entirely inside 10.0.0.0/8,
   172.16.0.0/12 or 192.168.0.0/16; a malicious DHCP server handing out e.g. 10.0.0.0/7

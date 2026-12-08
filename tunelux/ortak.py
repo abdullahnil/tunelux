@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-SURUM = "0.11.1"
+SURUM = "0.12.0"
 UYGULAMA_KIMLIGI = "io.github.abdullahnil.Tunelux"
 UYUM_SERVISI = "tunelux-tailscale-uyum.service"
 EKLENTI = "tunelux@abdullahnil.github.io"   # GNOME Shell üst çubuk göstergesi
@@ -160,12 +160,17 @@ def isaret_var(ad: str) -> bool:
 
 
 def isaret_ayarla(ad: str, acik: bool) -> None:
+    isaretleri_ayarla({ad: acik})
+
+
+def isaretleri_ayarla(isaretler: dict) -> None:
     """/etc/tunelux/<ad> dosyasını oluşturur ya da siler (yönetici parolası bir kez istenir) ve
     yardımcı servisin çalıştığından emin olur; servis değişikliği birkaç saniye içinde uygular."""
-    if not re.fullmatch(r"[a-z-]+", ad):
-        raise ValueError(ad)
-    dosya = ISARET_KLASORU / ad
-    islem = f"mkdir -p {ISARET_KLASORU} && touch {dosya}" if acik else f"rm -f {dosya}"
+    if not all(re.fullmatch(r"[a-z-]+", ad) for ad in isaretler):
+        raise ValueError(isaretler)
+    islem = f"mkdir -p {ISARET_KLASORU} && " + " && ".join(
+        f"touch {ISARET_KLASORU / ad}" if acik else f"rm -f {ISARET_KLASORU / ad}" for ad, acik in isaretler.items())
+    ad = next(iter(isaretler)) if len(isaretler) == 1 else ""
     # servis ayar dosyalarını izlemez: değişikliği hemen uygulaması için USR1
     betik = (f"{islem} && systemctl enable --now {UYUM_SERVISI} && "
              f"systemctl kill --kill-whom=main --signal=USR1 {UYUM_SERVISI}")

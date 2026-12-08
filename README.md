@@ -206,8 +206,10 @@ A line under the status says whether the local network is reachable, and if not,
 cuts it off. It checks where the traffic to the local network goes (`ip route get`) and the
 firewalls; nothing is sent to the devices.
 
-**Keep the local network while a VPN is on** (one switch for every VPN, or *Allow* next to the
-warning) has the helper service:
+**Local network while a VPN is on** has three choices for every VPN: *Leave it to the VPN* (the
+default: Tunelux doesn't interfere), *Block* (for untrusted Wi-Fi: while a VPN is on, a table of
+Tunelux's own drops traffic to and from the local network, except DHCP and IPv6 neighbour
+discovery) and *Always allow* (or *Allow* next to the warning), which has the helper service:
 
 - add a route to each local network through its own Ethernet/Wi-Fi card, in a table of its own
   (7731), with a rule in front of every VPN's rules;

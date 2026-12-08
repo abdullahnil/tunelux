@@ -40,6 +40,7 @@ WARP_DNS_ISARETI=$ISARETLER/warp-dns
 YEREL_ISARETI=$ISARETLER/yerel
 ESKI_YEREL_ISARETI=$ISARETLER/windscribe-yerel   # 0.10.0'ın adı
 YEREL_TABLO=7731
+ENGEL_ISARETI=$ISARETLER/yerel-engel   # "Engelle": VPN açıkken yerel ağ kapalı
 DURUM_DOSYASI=/run/tunelux/yerel.json
 
 kurali_one_al() {   # $1: -4|-6  $2: hedef ağ  $3: tablo (varsayılan 52, Tailscale'in)
@@ -98,6 +99,7 @@ yerel_kurallarini_kaldir() {
 kurallari_kaldir() {
     tailscale_kurallarini_kaldir
     yerel_kurallarini_kaldir
+    nft list table inet tunelux >/dev/null 2>&1 && nft delete table inet tunelux
 }
 
 windscribe_izni() {
@@ -239,6 +241,50 @@ EOF
     guvenlik_duvari_yerel cloudflare-warp "$aglar" "$imza"
 }
 
+# Bir VPN tüneli açık mı (WireGuard ya da tun arayüzü; Tailscale ve sanal makineler hariç)
+vpn_acik() {
+    local yol ad
+    for yol in /sys/class/net/*; do
+        ad=${yol##*/}
+        case "$ad" in lo|tailscale*|virbr*|docker*|veth*|vnet*) continue ;; esac
+        grep -q 'DEVTYPE=wireguard' "$yol/uevent" 2>/dev/null && return 0
+        [ -e "$yol/tun_flags" ] && return 0
+    done
+    return 1
+}
+
+# "Engelle": VPN açıkken yerel ağa giden ve oradan gelen trafiği kendi tablomuzda keser. IP alabilmek
+# için DHCP ve IPv6 komşu bulma (ICMPv6) geçer; VPN sunucusuna giden trafik yerel ağa değil
+# internete gittiği için etkilenmez. VPN kapanınca tablo kalkar.
+yerel_engelle() {
+    if [ ! -e "$ENGEL_ISARETI" ] || ! vpn_acik; then
+        nft list table inet tunelux >/dev/null 2>&1 && nft delete table inet tunelux
+        return 0
+    fi
+    local aglar imza ag dev _k
+    aglar=$(yerel_aglar)
+    imza=$(printf '%s' "$aglar" | awk '{printf "%s %s ", $1, $2}')
+    nft list table inet tunelux 2>/dev/null | grep -qF "tunelux-engel $imza" && return 0
+    nft list table inet tunelux >/dev/null 2>&1 && nft delete table inet tunelux
+    nft add table inet tunelux
+    nft add chain inet tunelux cikis '{ type filter hook output priority -20; policy accept; }'
+    nft add chain inet tunelux giris '{ type filter hook input priority -20; policy accept; }'
+    nft add rule inet tunelux cikis meta l4proto ipv6-icmp accept
+    nft add rule inet tunelux giris meta l4proto ipv6-icmp accept
+    nft add rule inet tunelux cikis udp dport 67 accept
+    nft add rule inet tunelux giris udp sport 67 accept
+    while read -r ag dev _k; do
+        [ -n "$ag" ] || continue
+        nft add rule inet tunelux cikis oifname "\"$dev\"" ip daddr "$ag" drop comment "\"tunelux-engel $imza\""
+        nft add rule inet tunelux cikis oifname "\"$dev\"" ip daddr 224.0.0.0/4 drop
+        nft add rule inet tunelux cikis oifname "\"$dev\"" ip6 daddr '{ fe80::/10, ff02::/16 }' drop
+        nft add rule inet tunelux giris iifname "\"$dev\"" ip saddr "$ag" drop
+        nft add rule inet tunelux giris iifname "\"$dev\"" ip6 saddr fe80::/10 drop
+    done <<EOF
+$aglar
+EOF
+}
+
 # Uygulama için: yerel ağlar, koruma açık mı, güvenlik duvarları onları geçiriyor mu
 guvenlik_duvari_durumu() {   # $1: tablo → {"var": .., "gecer": ..}
     local tablo=$1 metin
@@ -262,12 +308,15 @@ durumu_yaz() {
     local aglar json ag ilk=1 koruma=false
     aglar=$(yerel_aglar | awk '{print $1}')
     [ -e "$YEREL_ISARETI" ] && koruma=true
+    local engel=false engel_etkin=false
+    [ -e "$ENGEL_ISARETI" ] && engel=true
+    nft list table inet tunelux >/dev/null 2>&1 && engel_etkin=true
     json="{\"aglar\": ["
     for ag in $aglar; do
         [ $ilk = 1 ] || json="$json, "
         json="$json\"$ag\""; ilk=0
     done
-    json="$json], \"koruma\": $koruma, \"guvenlik_duvarlari\": {\"windscribe\": $(guvenlik_duvari_durumu windscribe), \"cloudflare-warp\": $(guvenlik_duvari_durumu cloudflare-warp)}}"
+    json="$json], \"koruma\": $koruma, \"engel\": $engel, \"engel_etkin\": $engel_etkin, \"guvenlik_duvarlari\": {\"windscribe\": $(guvenlik_duvari_durumu windscribe), \"cloudflare-warp\": $(guvenlik_duvari_durumu cloudflare-warp)}}"
     mkdir -p "${DURUM_DOSYASI%/*}"
     chmod 755 "${DURUM_DOSYASI%/*}"
     [ "$(cat "$DURUM_DOSYASI" 2>/dev/null)" = "$json" ] && return 0
@@ -277,6 +326,7 @@ durumu_yaz() {
 uygula() {
     warp_dns
     yerel_koru
+    yerel_engelle
     durumu_yaz
     if [ -e "$TAILSCALE_KAPALI" ]; then
         tailscale_kurallarini_kaldir
