@@ -3,16 +3,16 @@ Type=Application
 Name=Tunelux
 GenericName=VPN Switchboard
 GenericName[tr]=VPN Kontrol Paneli
-Comment=Turn Windscribe and WireGuard on and off, choose DNS, keep Tailscale working
-Comment[tr]=Windscribe ve WireGuard'ı aç/kapat, DNS seç, Tailscale'i çalışır tut
+Comment=Turn Windscribe, Cloudflare WARP and WireGuard on and off, choose DNS, keep Tailscale working
+Comment[tr]=Windscribe, Cloudflare WARP ve WireGuard'ı aç/kapat, DNS seç, Tailscale'i çalışır tut
 Exec=tunelux
 Icon=io.github.abdullahnil.Tunelux
 Terminal=false
 Categories=Network;
-Keywords=vpn;wireguard;windscribe;tailscale;dns;nextdns;tünel;
+Keywords=vpn;wireguard;windscribe;warp;cloudflare;1.1.1.1;tailscale;dns;nextdns;tünel;
 StartupNotify=true
 StartupWMClass=io.github.abdullahnil.Tunelux
-Actions=windscribe;wireguard;kapat;
+Actions=windscribe;wireguard;warp;kapat;
 
 [Desktop Action windscribe]
 Name=Windscribe on/off
@@ -23,6 +23,11 @@ Exec=tunelux windscribe toggle --notify
 Name=WireGuard on/off (last used)
 Name[tr]=WireGuard aç/kapat (son kullanılan)
 Exec=tunelux wg toggle --notify
+
+[Desktop Action warp]
+Name=Cloudflare WARP on/off
+Name[tr]=Cloudflare WARP aç/kapat
+Exec=tunelux warp toggle --notify
 
 [Desktop Action kapat]
 Name=Turn every VPN off

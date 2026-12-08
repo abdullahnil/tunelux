@@ -4,7 +4,7 @@ With the "one VPN at a time" setting (default), turning one VPN on first turns t
 others off: two tunnels that both want all traffic would fight over the routes.
 """
 
-from . import algila, ortak, windscribe, wireguard
+from . import algila, ortak, warp, windscribe, wireguard
 from .ortak import KomutHatasi
 
 
@@ -20,6 +20,23 @@ def _wireguardlari_kapat(haric: str = "") -> None:
             wireguard.kapat(b["ad"])
 
 
+def _warp_kapat(yalnizca_tunel: bool = True) -> None:
+    """WARP açıksa kapatır. yalnizca_tunel: yalnızca DNS ya da vekil kipindeyse dokunma
+    (o kiplerde trafik tünele gitmez, başka bir VPN'le birlikte çalışabilir)."""
+    if not warp.kurulu() or (yalnizca_tunel and not warp.tunel_kipinde()):
+        return
+    d = warp.durum()
+    if d["hazir"] and d["durum"] in ("bagli", "baglaniyor"):
+        warp.kes()
+
+
+def _windscribe_kapat_aciksa() -> None:
+    if windscribe.kurulu():
+        d = windscribe.durum()
+        if d["hazir"] and d["durum"] in ("bagli", "baglaniyor"):
+            windscribe.kes()
+
+
 def _son_vpn(tur: str) -> None:
     ayar = ortak.ayar_oku()
     ayar["son_vpn"] = tur
@@ -30,6 +47,7 @@ def windscribe_ac(konum: str | None = None) -> None:
     _son_vpn("windscribe")
     if _tek_vpn():
         _wireguardlari_kapat()
+        _warp_kapat()
     if konum is None:
         konum = ortak.ayar_oku().get("windscribe_konum", "")
     windscribe.baglan(konum)
@@ -48,15 +66,40 @@ def wg_ac(ad: str) -> None:
     ortak.ayar_yaz(ayar)
     if _tek_vpn():
         _wireguardlari_kapat(haric=ad)
-        if windscribe.kurulu():
-            d = windscribe.durum()
-            if d["hazir"] and d["durum"] in ("bagli", "baglaniyor"):
-                windscribe.kes()
+        _windscribe_kapat_aciksa()
+        _warp_kapat()
     wireguard.ac(ad)
 
 
 def wg_kapat(ad: str) -> None:
     wireguard.kapat(ad)
+
+
+def warp_ac() -> None:
+    _son_vpn("warp")
+    if _tek_vpn() and warp.tunel_kipinde():
+        _wireguardlari_kapat()
+        _windscribe_kapat_aciksa()
+    warp.baglan()
+
+
+def warp_kapat() -> None:
+    warp.kes()
+
+
+def warp_degistir() -> bool:
+    """Açıksa kapatır, kapalıysa açar. Dönen: sonra açık mı."""
+    d = warp.durum()
+    if not d["hazir"]:
+        raise KomutHatasi({"not-installed": "Cloudflare WARP is not installed",
+                           "service-stopped": "the Cloudflare WARP service is not running",
+                           "terms": "set up Cloudflare WARP in Tunelux first",
+                           "not-registered": "set up Cloudflare WARP in Tunelux first"}.get(d["hata"], d["hata"]))
+    if d["durum"] in ("bagli", "baglaniyor"):
+        warp_kapat()
+        return False
+    warp_ac()
+    return True
 
 
 def windscribe_degistir() -> bool:
@@ -91,6 +134,9 @@ def wg_degistir(ad: str = "") -> tuple[str, bool]:
 def son_kullanilani_ac() -> str:
     """Son kullanılan VPN'i açar (yoksa Windscribe, o da yoksa ilk WireGuard). Dönen: ne açıldı."""
     son = ortak.ayar_oku().get("son_vpn", "")
+    if son == "warp" and warp.kurulu() and warp.durum()["hazir"]:
+        warp_ac()
+        return "Cloudflare WARP"
     wg_var = wireguard.nm_var() and bool(wireguard.baglantilar())
     if son == "wg" and wg_var or (son != "windscribe" and not windscribe.kurulu() and wg_var):
         ad, _acik = wg_degistir()
@@ -103,10 +149,8 @@ def son_kullanilani_ac() -> str:
 
 def hepsini_kapat() -> None:
     _wireguardlari_kapat()
-    if windscribe.kurulu():
-        d = windscribe.durum()
-        if d["hazir"] and d["durum"] in ("bagli", "baglaniyor"):
-            windscribe.kes()
+    _windscribe_kapat_aciksa()
+    _warp_kapat(yalnizca_tunel=False)
 
 
 def dis_vpnler(wg: list[dict] | None = None) -> list[dict]:
@@ -116,6 +160,8 @@ def dis_vpnler(wg: list[dict] | None = None) -> list[dict]:
         except KomutHatasi:
             wg = []
     bizimkiler = {b["ad"] for b in wg} | {b["cihaz"] for b in wg if b.get("cihaz")}
+    if warp.kurulu():
+        bizimkiler.add(warp.ARAYUZ)
     return algila.dis_vpnler(bizimkiler, windscribe.kurulu())
 
 
@@ -131,7 +177,8 @@ def ozet(windscribe_sor: bool = True) -> dict:
         if ws is not None:
             ws["tunel"] = algila.windscribe_tuneli_acik()
     sonuc = {"windscribe": ws, "windscribe_kurulu": windscribe.kurulu(),
-             "windscribe_tunel": algila.windscribe_tuneli_acik(), "wireguard": [], "disari": []}
+             "windscribe_tunel": algila.windscribe_tuneli_acik(), "wireguard": [], "disari": [],
+             "warp": warp.durum() if warp.kurulu() else None}
     wg = []
     if wireguard.nm_var():
         try:

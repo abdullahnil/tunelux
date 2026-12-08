@@ -1,8 +1,8 @@
 # Maintainer: abdullahnil <https://github.com/abdullahnil>
 pkgname=tunelux
-pkgver=0.6.1
+pkgver=0.7.0
 pkgrel=1
-pkgdesc="VPN switchboard: Windscribe on/off, WireGuard with your choice of DNS, Tailscale side by side"
+pkgdesc="VPN switchboard: Windscribe and Cloudflare WARP on/off, WireGuard with your choice of DNS, Tailscale side by side"
 arch=('any')
 url="https://github.com/abdullahnil/tunelux"
 license=('MIT')
@@ -10,6 +10,7 @@ depends=('python' 'python-gobject' 'glib2' 'gtk4' 'libadwaita' 'hicolor-icon-the
 optdepends=('libayatana-appindicator: top bar icon outside GNOME'
             'gnome-shell: top bar indicator extension'
             'tailscale: Tailscale next to another VPN'
+            'cloudflare-warp-bin: Cloudflare WARP (AUR)'
             'libnotify: notifications for the dash and command line shortcuts')
 makedepends=()
 install=tunelux.install

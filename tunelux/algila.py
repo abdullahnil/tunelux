@@ -16,6 +16,7 @@ BILINEN = (
     ("nordlynx", "NordVPN"),
     ("nordtun", "NordVPN"),
     ("expressvpn", "ExpressVPN"),
+    ("CloudflareWARP", "Cloudflare WARP"),
     ("cscotun", "Cisco AnyConnect"),
     ("ppp", "PPP/L2TP"),
     ("tun", "OpenVPN"),

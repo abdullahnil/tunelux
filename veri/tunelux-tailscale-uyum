@@ -1,13 +1,13 @@
 #!/bin/bash
-# Tunelux: keeps Tailscale reachable while another VPN (Windscribe, WireGuard,
-# AmneziaWG) is on. Runs as root from tunelux-tailscale-uyum.service.
+# Tunelux: keeps Tailscale reachable while another VPN (Windscribe, Cloudflare WARP,
+# WireGuard, AmneziaWG) is on. Runs as root from tunelux-tailscale-uyum.service.
 #
 # 1) Routing: traffic to Tailscale devices (the per-device routes in table 52) goes to
 #    Tailscale BEFORE the other VPN's "send everything into the tunnel" rules. VPNs add
 #    their rules in front when they connect, so this rule is moved back to the front.
-# 2) Windscribe's kill switch: allow only the tailscale0 interface (including the
-#    Tailscale DNS at 100.100.100.100). Windscribe rewrites its rules on every
-#    connection, so the allow rules are added again whenever they disappear.
+# 2) Windscribe's kill switch and Cloudflare WARP's firewall: allow only the tailscale0
+#    interface (including the Tailscale DNS at 100.100.100.100). Both rewrite their rules
+#    on every connection, so the allow rules are added again whenever they disappear.
 #
 # Only Tailscale's own addresses are affected; everything else still uses the VPN.
 
@@ -35,6 +35,13 @@ kurallari_kaldir() {
             ip "$aile" rule del to "$hedef" lookup 52 priority "$oncelik" || break
         done
     done
+    if nft list table inet cloudflare-warp >/dev/null 2>&1; then
+        local wzincir wtutamac
+        for wzincir in $(nft list table inet cloudflare-warp | awk '$1 == "chain" {print $2}'); do
+            nft -a list chain inet cloudflare-warp "$wzincir" 2>/dev/null | grep "$ETIKET" | sed -n 's/.*# handle \([0-9]*\)$/\1/p' |
+                while read -r wtutamac; do nft delete rule inet cloudflare-warp "$wzincir" handle "$wtutamac"; done
+        done
+    fi
     if nft list table inet windscribe >/dev/null 2>&1; then
         local zincir tutamac
         for zincir in input output dnsleaks; do
@@ -55,11 +62,28 @@ windscribe_izni() {
     done
 }
 
+warp_izni() {
+    # zincir adları sürümden sürüme değişebilir: giriş/çıkış kancalı her zincire bak
+    nft list table inet cloudflare-warp >/dev/null 2>&1 || return 0
+    local zincir tanim yon
+    for zincir in $(nft list table inet cloudflare-warp | awk '$1 == "chain" {print $2}'); do
+        tanim=$(nft list chain inet cloudflare-warp "$zincir" 2>/dev/null) || continue
+        case "$tanim" in *"$ETIKET"*) continue ;; esac
+        case "$tanim" in
+            *"hook input"*) yon=iifname ;;
+            *"hook output"*) yon=oifname ;;
+            *) continue ;;
+        esac
+        nft insert rule inet cloudflare-warp "$zincir" "$yon" '"tailscale0"' accept comment "\"$ETIKET\""
+    done
+}
+
 uygula() {
     ip link show tailscale0 >/dev/null 2>&1 || return 0
     kurali_one_al -4 100.64.0.0/10
     kurali_one_al -6 fd7a:115c:a1e0::/48
     windscribe_izni
+    warp_izni
 }
 
 if [ "${1:-}" = "--kaldir" ]; then

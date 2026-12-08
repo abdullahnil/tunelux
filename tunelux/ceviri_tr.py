@@ -21,8 +21,8 @@ TR = {
     "Top bar icon": "Üst çubuk simgesi",
     "One VPN at a time": "Aynı anda tek VPN",
     "Turning a VPN on turns the others off": "Bir VPN açılınca diğerleri kapanır",
-    "One switchboard for Windscribe, WireGuard and Tailscale":
-        "Windscribe, WireGuard ve Tailscale için tek kontrol paneli",
+    "One switchboard for Windscribe, Cloudflare WARP, WireGuard and Tailscale":
+        "Windscribe, Cloudflare WARP, WireGuard ve Tailscale için tek kontrol paneli",
     "none": "yok",
 
     # Windscribe
@@ -176,4 +176,65 @@ TR = {
     "Protected: {vpn}": "Korunuyor: {vpn}",
     "Open Tunelux": "Tunelux'u aç",
     "Hide this icon": "Bu simgeyi gizle",
+
+    # Cloudflare WARP
+    "Cloudflare WARP": "Cloudflare WARP",
+    "Cloudflare's free VPN (1.1.1.1 with WARP), through the official client":
+        "Cloudflare'in ücretsiz VPN'i (1.1.1.1 + WARP), resmi istemcisiyle",
+    "WARP settings": "WARP ayarları",
+    "Mode": "Kip",
+    "All traffic (WARP)": "Tüm trafik (WARP)",
+    "Encrypted DNS only (1.1.1.1)": "Yalnızca şifreli DNS (1.1.1.1)",
+    "SOCKS5 proxy (127.0.0.1:{port})": "SOCKS5 vekil sunucu (127.0.0.1:{port})",
+    "Only “All traffic” is a VPN; the others leave your traffic as it is":
+        "Yalnızca “Tüm trafik” VPN'dir; diğerleri trafiğine dokunmaz",
+    "1.1.1.1 for Families": "1.1.1.1 for Families (aile filtresi)",
+    "Block malware": "Zararlı yazılımları engelle",
+    "Block malware and adult content": "Zararlı yazılımları ve yetişkin içeriği engelle",
+    "Tunnel protocol": "Tünel protokolü",
+    "If WARP does not connect on your network, try the other one": "WARP ağında bağlanmazsa diğerini dene",
+    "WARP+ license key": "WARP+ lisans anahtarı",
+    "A WARP+ key looks like this: xxxxxxxx-xxxxxxxx-xxxxxxxx":
+        "WARP+ anahtarı şöyle görünür: xxxxxxxx-xxxxxxxx-xxxxxxxx",
+    "WARP+ license added": "WARP+ lisansı eklendi",
+    "Not installed · Tunelux can install Cloudflare's official client":
+        "Kurulu değil · Tunelux, Cloudflare'in resmi istemcisini kurabilir",
+    "Not installed · on Arch it comes from the AUR (cloudflare-warp-bin)":
+        "Kurulu değil · Arch'ta AUR'dan kurulur (cloudflare-warp-bin)",
+    "Not installed · get the cloudflare-warp package from Cloudflare":
+        "Kurulu değil · cloudflare-warp paketini Cloudflare'in sitesinden kur",
+    "Install…": "Kur…",
+    "Install": "Kur",
+    "Open AUR page": "AUR sayfasını aç",
+    "Open download page": "İndirme sayfasını aç",
+    "The WARP service (warp-svc) is not running": "WARP servisi (warp-svc) çalışmıyor",
+    "Start": "Başlat",
+    "Installed · set it up to use it": "Kurulu · kullanmak için kurulumu tamamla",
+    "Set up…": "Kur ve kaydol…",
+    "On · encrypted DNS only (1.1.1.1)": "Açık · yalnızca şifreli DNS (1.1.1.1)",
+    "On · SOCKS5 proxy at 127.0.0.1:{port}": "Açık · SOCKS5 vekil sunucu 127.0.0.1:{port}",
+    "Can't connect: {reason}": "Bağlanamıyor: {reason}",
+    "Cancelled": "İptal edildi",
+    "This system is not supported": "Bu sistem desteklenmiyor",
+    "Cloudflare WARP: {message}": "Cloudflare WARP: {message}",
+    "Install Cloudflare WARP?": "Cloudflare WARP kurulsun mu?",
+    "Cloudflare's package repository is added and its official client (cloudflare-warp) is installed, so it is "
+    "updated with your system. You'll be asked for your password.":
+        "Cloudflare'in paket deposu eklenir ve resmi istemcisi (cloudflare-warp) kurulur; böylece sisteminle "
+        "birlikte güncellenir. Parolan istenecek.",
+    "Cloudflare WARP is installed. Set it up to use it.": "Cloudflare WARP kuruldu. Kullanmak için kaydol.",
+    "Set up Cloudflare WARP": "Cloudflare WARP'ı kur",
+    "This computer is registered with Cloudflare as a new WARP device. To use WARP you need to accept "
+    "Cloudflare's Terms of Service and Privacy Policy. Tunelux never accepts them for you.":
+        "Bu bilgisayar Cloudflare'e yeni bir WARP cihazı olarak kaydedilir. WARP'ı kullanmak için "
+        "Cloudflare'in Hizmet Şartları'nı ve Gizlilik Politikası'nı kabul etmen gerekiyor. Tunelux bunları "
+        "hiçbir zaman senin yerine kabul etmez.",
+    "Cloudflare WARP Terms of Service": "Cloudflare WARP Hizmet Şartları",
+    "Cloudflare Privacy Policy": "Cloudflare Gizlilik Politikası",
+    "Accept and register": "Kabul et ve kaydol",
+    "Registering…": "Kaydediliyor…",
+    "Cloudflare WARP is ready": "Cloudflare WARP hazır",
+    "Cloudflare WARP settings saved": "Cloudflare WARP ayarları kaydedildi",
+    "Cloudflare WARP is connecting…": "Cloudflare WARP bağlanıyor…",
+    "Cloudflare WARP is off": "Cloudflare WARP kapalı",
 }

@@ -5,8 +5,8 @@
 <h1 align="center">Tunelux</h1>
 
 <p align="center">
-  Linux'ta VPN'lerin için tek kontrol paneli: <b>Windscribe</b>'ı aç/kapat, <b>WireGuard</b>
-  bağlantılarını istediğin DNS ile kullan, VPN açıkken <b>Tailscale</b> çalışmaya devam etsin.
+  Linux'ta VPN'lerin için tek kontrol paneli: <b>Windscribe</b>'ı ve <b>Cloudflare WARP</b>'ı aç/kapat,
+  <b>WireGuard</b> bağlantılarını istediğin DNS ile kullan, VPN açıkken <b>Tailscale</b> çalışmaya devam etsin.
 </p>
 
 <p align="center"><a href="README.md">English</a> · <b>Türkçe</b> · <a href="https://abdullahnil.github.io/tunelux/">Web sitesi</a></p>
@@ -24,14 +24,15 @@
 | | |
 |---|---|
 | **Windscribe** | Resmi Windscribe uygulamasının VPN'ini açıp kapatır ve konum seçer. Uygulamanın yerine geçmez: onunla birlikte gelen `windscribe-cli` aracıyla uygulamayı yönetir, böylece Windscribe'ın firewall'ı, ROBERT ve ayarları çalışmaya devam eder. |
+| **Cloudflare WARP** | Cloudflare'in ücretsiz VPN'i (1.1.1.1 + WARP), resmi istemcisiyle ve hepsi pencereden: Tunelux istemciyi Cloudflare'in kendi paket deposundan kurar (Fedora/RHEL, Debian/Ubuntu), Cloudflare'in şartlarını bir pencerede sen kabul edersin ve bilgisayar kaydedilir. Sonra bir aç/kapa düğmesi ve ayarlar: tüm trafik, yalnızca şifreli DNS (1.1.1.1) ya da yerel SOCKS5 vekil sunucu; 1.1.1.1 for Families (zararlı yazılımları ya da zararlı yazılımları ve yetişkin içeriği engelle); tünel protokolü (MASQUE ya da WireGuard); WARP+ lisans anahtarı. |
 | **WireGuard** | `.conf` dosyalarını (kendi sunucun, Windscribe/Mullvad/Proton yapılandırma üreticileri, AmneziaVPN'in WireGuard dışa aktarımı) NetworkManager'a ekler. Her bağlantının bir aç/kapa düğmesi ve DNS seçimi olur. |
 | **DNS** | Bağlantı dosyasındaki, Cloudflare, Quad9, Google, AdGuard, Mullvad, NextDNS (profil kimliğinle) ya da kendi sunucuların; istersen DNS over TLS ile şifreli. Kayıtlı `.conf` dosyasındaki `DNS =` satırı da buna göre yeniden yazılır, yani dışa aktarılan dosya her zaman kullanılanla aynıdır. |
 | **Tailscale** | Küçük bir sistem servisi, başka bir VPN bütün trafiği kendi tüneline gönderirken Tailscale cihazlarına erişimi korur. Yalnızca Tailscale'in kendi adresleri etkilenir; geri kalan her şey VPN'den gider. |
-| **Üst çubuk göstergesi** | GNOME'da küçük bir eklenti üst çubukta diğer eklentilerinin yanına bir kapsül koyar: **[ WS ][ ⏻ ][ WG ]**. WS'ye ya da WG'ye sol tıklayınca Windscribe ya da WireGuard (son kullanılan bağlantı) açılıp kapanır; güç düğmesi her şeyi kapatır, her şey kapalıyken son kullanılan VPN'i açar. Açık olan VPN vurgulanır. Sağ tık, her bağlantı için aç/kapa düğmesi olan menüyü açar. Varsayılan olarak sade simgeler; istersen *WS* / *WG* yazısı ya da en az yer kaplayan, tıklayınca menüyü açan tek tünel simgesi (Tercihler → Üst çubuk görünümü). Üst çubuğun solunda, ortasında ya da sağında durabilir (Tercihler → Üst çubuktaki yeri). Diğer masaüstlerinde bunun yerine tepsi simgesi çıkar. |
+| **Üst çubuk göstergesi** | GNOME'da küçük bir eklenti üst çubukta diğer eklentilerinin yanına bir kapsül koyar: **[ WS ][ ⏻ ][ WG ][ CF ]**. WS'ye, WG'ye ya da CF'ye sol tıklayınca Windscribe, WireGuard (son kullanılan bağlantı) ya da Cloudflare WARP açılıp kapanır; güç düğmesi her şeyi kapatır, her şey kapalıyken son kullanılan VPN'i açar. Açık olan VPN vurgulanır. Sağ tık, her bağlantı için aç/kapa düğmesi olan menüyü açar. Varsayılan olarak sade simgeler; istersen *WS* / *WG* yazısı ya da en az yer kaplayan, tıklayınca menüyü açan tek tünel simgesi (Tercihler → Üst çubuk görünümü). Üst çubuğun solunda, ortasında ya da sağında durabilir (Tercihler → Üst çubuktaki yeri). Diğer masaüstlerinde bunun yerine tepsi simgesi çıkar. |
 | **Güncellemeler** | Tunelux günde bir kez GitHub'da yeni sürüm olup olmadığına bakar ve *Güncelle* düğmeli bir bildirim gösterir; yeni .rpm, .deb ya da Arch paketini paket yöneticinle kurar. Tercihler'den kapatılabilir. |
 | **Sunucu adı denetimi** | Bir WireGuard bağlantısı açılmadan önce Tunelux sunucu adının çözüldüğünü kontrol eder. DNS'in bu adı engelliyorsa (bazı NextDNS listelerinin VPN alan adlarına yaptığı gibi `0.0.0.0` cevabı veriyorsa) hiçbir yere "bağlanmak" yerine bunu söyler. |
 | **Uyarı** | Tunelux'un yönetmediği bir VPN açıksa (Mullvad, Proton VPN, NordVPN, OpenVPN …) Tunelux bunu söyler: aynı anda iki VPN trafiğini karıştırabilir. |
-| **Dash kısayolları** | Dash'te ya da görev çubuğunda Tunelux'a sağ tıkla: *Windscribe aç/kapat*, *WireGuard aç/kapat* (son kullanılan bağlantı) ve *Bütün VPN'leri kapat*; her biri sonucu bildirimle gösterir. |
+| **Dash kısayolları** | Dash'te ya da görev çubuğunda Tunelux'a sağ tıkla: *Windscribe aç/kapat*, *WireGuard aç/kapat* (son kullanılan bağlantı), *Cloudflare WARP aç/kapat* ve *Bütün VPN'leri kapat*; her biri sonucu bildirimle gösterir. |
 
 Varsayılan olarak aynı anda tek VPN açık olur: biri açılınca diğerleri kapanır, çünkü bütün
 trafiği isteyen iki tünel yönlendirmede birbiriyle çakışır. Bu, Tercihler'den değiştirilebilir.
@@ -41,13 +42,13 @@ trafiği isteyen iki tünel yönlendirmede birbiriyle çakışır. Bu, Tercihler
 ### Fedora / RHEL (.rpm)
 
 ```sh
-sudo dnf install ./tunelux-0.6.1-1.noarch.rpm
+sudo dnf install ./tunelux-0.7.0-1.noarch.rpm
 ```
 
 ### Debian / Ubuntu (.deb)
 
 ```sh
-sudo apt install ./tunelux_0.6.1_all.deb
+sudo apt install ./tunelux_0.7.0_all.deb
 ```
 
 ### Arch Linux / Manjaro / EndeavourOS
@@ -55,7 +56,7 @@ sudo apt install ./tunelux_0.6.1_all.deb
 Sürümdeki paketi kur:
 
 ```sh
-sudo pacman -U ./tunelux-0.6.1-1-any.pkg.tar.zst
+sudo pacman -U ./tunelux-0.7.0-1-any.pkg.tar.zst
 ```
 
 ya da PKGBUILD ile kendin derle:
@@ -110,6 +111,8 @@ Ekran görüntülerinde örnek veriler var (belgeler için ayrılmış IP aralı
 - NetworkManager (WireGuard desteği içinde, `wireguard-tools` gerekmez)
 - Bağlantıya özel DNS için systemd-resolved (Fedora ve Ubuntu'da varsayılan)
 - Windscribe için: resmi [Windscribe uygulaması](https://windscribe.com/download), oturum açık ve çalışır durumda
+- Cloudflare WARP için: önceden bir şey gerekmez; Tunelux, Cloudflare'in `cloudflare-warp` paketini kurar
+  (Arch'ta AUR'dan `cloudflare-warp-bin` paketini kur)
 - Tailscale için: [Tailscale](https://tailscale.com/download)
 
 ## Nasıl çalışır
@@ -125,6 +128,27 @@ Bu yüzden Tunelux Windscribe'ı arka planda kontrol etmez: yalnızca uygulama z
 listesinden bakar) ve yalnızca Tunelux penceresi açıldığında ya da öne geldiğinde, bir de bir düğmeyi
 kullandığın anda sorar. Windscribe uygulamasını kapatırsan kapalı kalır; Tunelux'tan Windscribe'ı
 açarsan uygulama yeniden başlar. Uygulama kapalıyken konum listesi önbellekten gösterilir.
+
+### Cloudflare WARP
+
+WARP, Windscribe ile aynı şekilde çalışır: VPN işini Cloudflare'in resmi istemcisi (`warp-svc`
+servisi ve `warp-cli`) yapar, Tunelux onu `warp-cli` ile yönetir. Durumu sormak servise yerel bir
+çağrıdır; bir maliyeti yoktur, hiçbir şeyi başlatmaz.
+
+- **Kurulum** (`warp-cli` yoksa): onaylayınca Tunelux, Cloudflare'in paket deposunu
+  (`pkg.cloudflareclient.com`) ekler, `cloudflare-warp` paketini dnf ya da apt ile kurar ve
+  `warp-svc` servisini başlatır; parolan bir kez istenir. Depodan geldiği için sistemin geri
+  kalanıyla birlikte güncellenir.
+- **Kayıt**: bir pencere Cloudflare'in Hizmet Şartları'na ve Gizlilik Politikası'na bağlantı verir.
+  Tunelux `warp-cli --accept-tos registration new` komutunu yalnızca sen *Kabul et ve kaydol*'a
+  basınca çalıştırır; şartları hiçbir zaman kendi başına kabul etmez.
+- **Ayarlar** (`warp-cli mode`, `dns families`, `tunnel protocol`, `registration license`) Tunelux'un
+  ayarlarında tutulur ve değiştirdiğinde servise uygulanır.
+- Yalnızca *Tüm trafik* kipi bütün trafiği tünele gönderen bir VPN'dir; bu yüzden (*Aynı anda tek
+  VPN* açıksa) yalnızca o diğer VPN'leri kapatır. *Yalnızca şifreli DNS* ve *SOCKS5 vekil sunucu*
+  (`127.0.0.1:40000`) yönlendirmeye dokunmaz.
+- `cloudflare-warp` paketi Cloudflare'in kendi tepsi uygulamasını (*Cloudflare One Client*) da ekler. Ona
+  ihtiyacın yok; iki simge istemiyorsan başlangıç uygulamalarından kaldır.
 
 ### WireGuard ve DNS
 
@@ -178,8 +202,8 @@ kendi arayüzü dışındaki her şeyi engeller. `tunelux-tailscale-uyum` servis
 
 - *Tailscale'in cihaz başına rotalarına (tablo 52)* giden bir yönlendirme kuralını diğer VPN'in
   kurallarının önünde tutar; bir VPN kendi kuralını öne eklerse onu yeniden öne alır;
-- Windscribe'ın firewall'ına `tailscale0` arayüzü (ve Tailscale DNS'i, `100.100.100.100`) için izin
-  kuralı ekler; Windscribe kurallarını baştan yazdığında yine ekler.
+- Windscribe'ın ve Cloudflare WARP'ın (`inet cloudflare-warp`) firewall'ına `tailscale0` arayüzü
+  (ve Tailscale DNS'i, `100.100.100.100`) için izin kuralı ekler; kurallar baştan yazıldığında yine ekler.
 
 Tablo 52'de yalnızca gerçek Tailscale cihazlarına giden rotalar vardır; başka hiçbir trafik
 VPN'i atlamaz. Durdurmak için `sudo systemctl disable --now tunelux-tailscale-uyum`; durunca
@@ -196,6 +220,7 @@ tunelux status [--no-windscribe] VPN durumunu JSON olarak yaz
 tunelux windscribe on [KONUM]    Windscribe'ı bağla (şehir, takma ad, ülke kodu ya da "best")
 tunelux windscribe off           Windscribe bağlantısını kes
 tunelux windscribe toggle        Kapalıysa bağla, açıksa kes
+tunelux warp on|off|toggle       Cloudflare WARP'ı aç / kapat / tersine çevir
 tunelux wg up AD                 Bir WireGuard bağlantısını aç
 tunelux wg down AD               Bir WireGuard bağlantısını kapat
 tunelux wg toggle [AD]           Bağlantıyı aç/kapat (verilmezse son kullanılan)

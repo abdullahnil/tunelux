@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Tunelux top bar indicator: a pill with three parts.
 //
-//   [ WS ][ ⏻ ][ WG ]
+//   [ WS ][ ⏻ ][ WG ][ CF ]
 //   left click WS  → Windscribe on/off
 //   left click WG  → WireGuard on/off (the last connection used)
+//   left click CF  → Cloudflare WARP on/off (shown once WARP is set up)
 //   left click ⏻   → everything off; when everything is off, the last used VPN on
 //   right click    → the full menu
 //
@@ -40,6 +41,7 @@ const TR = {
     'Windscribe app closed': 'Windscribe uygulaması kapalı',
     'Windscribe on/off': 'Windscribe aç/kapat',
     'WireGuard on/off': 'WireGuard aç/kapat',
+    'Cloudflare WARP on/off': 'Cloudflare WARP aç/kapat',
     'Turn the last used VPN on': 'Son kullanılan VPN’i aç',
     'Update available: Tunelux %s': 'Güncelleme var: Tunelux %s',
 };
@@ -89,6 +91,14 @@ function windscribeKurulu() {
         GLib.find_program_in_path('windscribe-cli') !== null;
 }
 
+// Cloudflare WARP kurulu ve kullanıcı şartlarını kabul etmiş mi (warp-cli bunu kullanıcının
+// veri klasöründe tutar); komut çalıştırmadan, yalnızca dosyalara bakarak
+function warpKurulu() {
+    return GLib.find_program_in_path('warp-cli') !== null &&
+        GLib.file_test(GLib.build_filenamev([GLib.get_user_data_dir(), 'warp', 'accepted-tos.txt']),
+            GLib.FileTest.EXISTS);
+}
+
 // Tunelux'un yönettiği WireGuard bağlantıları kalıcıdır (/etc/NetworkManager); Windscribe'ın
 // utunNNN'i ve Tailscale yalnızca bellekte (/run) yaşar
 function bizimWireGuard(baglanti) {
@@ -128,6 +138,7 @@ class TuneluxGosterge extends PanelMenu.Button {
         this._ws = this._parca('tunelux-ws', _('Windscribe on/off'), () => this._calistir(['windscribe', 'toggle']));
         this._guc = this._parca('tunelux-guc', '', () => this._calistir(this._herhangi ? ['off'] : ['on']));
         this._wg = this._parca('tunelux-wg', _('WireGuard on/off'), () => this._calistir(['wg', 'toggle']));
+        this._cf = this._parca('tunelux-cf', _('Cloudflare WARP on/off'), () => this._calistir(['warp', 'toggle']));
         this._guc.set_child(new St.Icon({gicon: this._simge('tunelux-guc'), style_class: 'system-status-icon'}));
 
         this._ayar = ayarOku();
@@ -207,7 +218,8 @@ class TuneluxGosterge extends PanelMenu.Button {
             this._sagTik.set_enabled(!this._tek);
         }
         const yazi = this._ayar.panel_gorunum === 'yazi';
-        for (const [dugme, metin, simge] of [[this._ws, 'WS', 'tunelux-windscribe'], [this._wg, 'WG', 'tunelux-wireguard']]) {
+        for (const [dugme, metin, simge] of [[this._ws, 'WS', 'tunelux-windscribe'], [this._wg, 'WG', 'tunelux-wireguard'],
+            [this._cf, 'CF', 'tunelux-warp']]) {
             dugme.set_child(yazi
                 ? new St.Label({text: metin, style_class: 'tunelux-yazi', y_align: Clutter.ActorAlign.CENTER})
                 : new St.Icon({gicon: this._simge(simge), style_class: 'system-status-icon'}));
@@ -234,12 +246,17 @@ class TuneluxGosterge extends PanelMenu.Button {
         const wsAcik = this._wsKurulu && cihazlar.some(d => (d.get_iface() ?? '').startsWith('utun'));
         const wgAcik = this._nm.get_active_connections().some(a => bizimWireGuard(a.get_connection()));
         const wgVar = this._nm.get_connections().some(bizimWireGuard);
-        this._herhangi = wsAcik || wgAcik;
+        // WARP'ın tüneli (tüm trafik kipinde); kurulum bilgisi her olayda yeniden okunur ki
+        // pencereden kurulup kaydolunca kapsülde hemen görünsün
+        const cfVar = warpKurulu();
+        const cfAcik = cfVar && cihazlar.some(d => d.get_iface() === 'CloudflareWARP');
+        this._herhangi = wsAcik || wgAcik || cfAcik;
         this._tekSimge.gicon = this._simge(this._herhangi ? 'tunelux-acik' : 'tunelux-kapali');
 
         this._ws.visible = this._wsKurulu;
         this._wg.visible = wgVar;
-        for (const [dugme, acik] of [[this._ws, wsAcik], [this._wg, wgAcik], [this._guc, this._herhangi]]) {
+        this._cf.visible = cfVar;
+        for (const [dugme, acik] of [[this._ws, wsAcik], [this._wg, wgAcik], [this._cf, cfAcik], [this._guc, this._herhangi]]) {
             if (acik)
                 dugme.add_style_class_name('tunelux-acik');
             else
@@ -306,12 +323,18 @@ class TuneluxGosterge extends PanelMenu.Button {
                 oge.connect('toggled', (_o, durum) => this._islem(['windscribe', durum ? 'on' : 'off']));
                 this.menu.addMenuItem(oge);
             }
+            if (d.warp?.hazir) {
+                const oge = new PopupMenu.PopupSwitchMenuItem('Cloudflare WARP',
+                    ['bagli', 'baglaniyor'].includes(d.warp.durum));
+                oge.connect('toggled', (_o, durum) => this._islem(['warp', durum ? 'on' : 'off']));
+                this.menu.addMenuItem(oge);
+            }
             for (const b of d.wireguard) {
                 const oge = new PopupMenu.PopupSwitchMenuItem(`WireGuard — ${b.ad}`, b.aktif);
                 oge.connect('toggled', (_o, durum) => this._islem(['wg', durum ? 'up' : 'down', b.ad]));
                 this.menu.addMenuItem(oge);
             }
-            if (!d.windscribe_kurulu && d.wireguard.length === 0) {
+            if (!d.windscribe_kurulu && d.wireguard.length === 0 && !d.warp?.hazir) {
                 this.menu.addMenuItem(new PopupMenu.PopupMenuItem(_('No VPN connections yet'),
                     {reactive: false}));
             }

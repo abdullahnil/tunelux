@@ -5,8 +5,8 @@
 <h1 align="center">Tunelux</h1>
 
 <p align="center">
-  One switchboard for your VPNs on Linux: turn <b>Windscribe</b> on and off, run <b>WireGuard</b>
-  connections with the DNS you choose, and keep <b>Tailscale</b> working while a VPN is on.
+  One switchboard for your VPNs on Linux: turn <b>Windscribe</b> and <b>Cloudflare WARP</b> on and off,
+  run <b>WireGuard</b> connections with the DNS you choose, and keep <b>Tailscale</b> working while a VPN is on.
 </p>
 
 <p align="center"><b>English</b> · <a href="README.tr.md">Türkçe</a> · <a href="https://abdullahnil.github.io/tunelux/">Website</a></p>
@@ -24,14 +24,15 @@
 | | |
 |---|---|
 | **Windscribe** | Turns the official Windscribe app's VPN on and off and picks the location. Tunelux does not replace the app: it drives it through `windscribe-cli`, which ships with it, so Windscribe's firewall, ROBERT and settings keep working. |
+| **Cloudflare WARP** | Cloudflare's free VPN (1.1.1.1 with WARP) through its official client, and all of it from the window: Tunelux installs the client from Cloudflare's own package repository (Fedora/RHEL, Debian/Ubuntu), you accept Cloudflare's terms in a dialog and the computer is registered. Then an on/off switch and the settings: all traffic, encrypted DNS only (1.1.1.1) or a local SOCKS5 proxy; 1.1.1.1 for Families (block malware, or malware and adult content); the tunnel protocol (MASQUE or WireGuard); a WARP+ license key. |
 | **WireGuard** | Imports `.conf` files (your own server, Windscribe/Mullvad/Proton config generators, AmneziaVPN's WireGuard export) into NetworkManager. Each connection gets an on/off switch and a DNS choice. |
 | **DNS** | From the connection file, Cloudflare, Quad9, Google, AdGuard, Mullvad, NextDNS (with your profile ID) or your own servers, optionally encrypted with DNS over TLS. The `DNS =` line of the saved `.conf` file is rewritten to match, so an exported file always reflects what is in use. |
 | **Tailscale** | A small system service keeps your Tailscale devices reachable while another VPN sends all traffic into its tunnel. Only Tailscale's own addresses are affected; everything else still goes through the VPN. |
-| **Top bar indicator** | On GNOME a small extension puts a pill in the top bar next to your other extensions: **[ WS ][ ⏻ ][ WG ]**. Left click WS or WG to turn Windscribe or WireGuard (the last connection used) on and off; the power button turns everything off, or the last used VPN on when everything is off. The VPN that is on is highlighted. Right click opens a menu with a switch for every connection. Simple icons by default, or the text *WS* / *WG*, or a single tunnel icon that opens the menu on click and takes the least space (Preferences → Top bar look). It can sit on the left, in the center or on the right of the top bar (Preferences → Top bar position). Other desktops get a tray icon instead. |
+| **Top bar indicator** | On GNOME a small extension puts a pill in the top bar next to your other extensions: **[ WS ][ ⏻ ][ WG ][ CF ]**. Left click WS, WG or CF to turn Windscribe, WireGuard (the last connection used) or Cloudflare WARP on and off; the power button turns everything off, or the last used VPN on when everything is off. The VPN that is on is highlighted. Right click opens a menu with a switch for every connection. Simple icons by default, or the text *WS* / *WG*, or a single tunnel icon that opens the menu on click and takes the least space (Preferences → Top bar look). It can sit on the left, in the center or on the right of the top bar (Preferences → Top bar position). Other desktops get a tray icon instead. |
 | **Updates** | Once a day Tunelux checks GitHub for a new version and shows a notification with an *Update* button; it installs the new .rpm, .deb or Arch package with your package manager. You can turn this off in Preferences. |
 | **Server name check** | Before a WireGuard connection is turned on, Tunelux checks that its server name resolves. If your DNS blocks it (answers `0.0.0.0`, as some NextDNS lists do for VPN domains), it tells you instead of "connecting" to nowhere. |
 | **Warning** | If a VPN is on that Tunelux does not manage (Mullvad, Proton VPN, NordVPN, OpenVPN …), Tunelux says so: two VPNs at the same time can mix up your traffic. |
-| **Dash shortcuts** | Right-click Tunelux in the dash or taskbar: *Windscribe on/off*, *WireGuard on/off* (the last connection used) and *Turn every VPN off*, each with a notification. |
+| **Dash shortcuts** | Right-click Tunelux in the dash or taskbar: *Windscribe on/off*, *WireGuard on/off* (the last connection used), *Cloudflare WARP on/off* and *Turn every VPN off*, each with a notification. |
 
 By default only one VPN is on at a time: turning one on turns the others off, because two
 tunnels that both want all traffic fight over the routes. This can be changed in Preferences.
@@ -41,13 +42,13 @@ tunnels that both want all traffic fight over the routes. This can be changed in
 ### Fedora / RHEL (.rpm)
 
 ```sh
-sudo dnf install ./tunelux-0.6.1-1.noarch.rpm
+sudo dnf install ./tunelux-0.7.0-1.noarch.rpm
 ```
 
 ### Debian / Ubuntu (.deb)
 
 ```sh
-sudo apt install ./tunelux_0.6.1_all.deb
+sudo apt install ./tunelux_0.7.0_all.deb
 ```
 
 ### Arch Linux / Manjaro / EndeavourOS
@@ -55,7 +56,7 @@ sudo apt install ./tunelux_0.6.1_all.deb
 Install the package from the release:
 
 ```sh
-sudo pacman -U ./tunelux-0.6.1-1-any.pkg.tar.zst
+sudo pacman -U ./tunelux-0.7.0-1-any.pkg.tar.zst
 ```
 
 or build it yourself with the PKGBUILD:
@@ -111,6 +112,8 @@ The screenshots use sample data (documentation IP ranges, example connection nam
 - NetworkManager (WireGuard support is built in, no `wireguard-tools` needed)
 - systemd-resolved for per-connection DNS (default on Fedora and Ubuntu)
 - For Windscribe: the official [Windscribe app](https://windscribe.com/download), logged in and running
+- For Cloudflare WARP: nothing beforehand; Tunelux installs Cloudflare's `cloudflare-warp` package
+  (on Arch, install `cloudflare-warp-bin` from the AUR)
 - For Tailscale: [Tailscale](https://tailscale.com/download)
 
 ## How it works
@@ -126,6 +129,27 @@ So Tunelux does not check Windscribe in the background: it asks only when the ap
 running (seen in the process list), and only when the Tunelux window opens or comes to the front,
 or right after you use a switch. Closing the Windscribe app keeps it closed; turning Windscribe on
 from Tunelux starts it again. The location list is kept in a cache for when the app is closed.
+
+### Cloudflare WARP
+
+WARP works the same way as Windscribe: Cloudflare's official client (the `warp-svc` service and
+`warp-cli`) does the VPN work and Tunelux drives it with `warp-cli`. Asking for the status is a
+local call to the service, so it costs nothing and starts nothing.
+
+- **Install** (when `warp-cli` is missing): after you confirm, Tunelux adds Cloudflare's package
+  repository (`pkg.cloudflareclient.com`), installs `cloudflare-warp` with dnf or apt, and starts
+  `warp-svc`; you are asked for your password once. As it comes from a repository, it is updated
+  with the rest of your system.
+- **Set up**: a dialog links to Cloudflare's Terms of Service and Privacy Policy. Only when you press
+  *Accept and register* does Tunelux run `warp-cli --accept-tos registration new`; it never accepts
+  the terms on its own.
+- **Settings** (`warp-cli mode`, `dns families`, `tunnel protocol`, `registration license`) are kept
+  in Tunelux's settings and applied to the service when you change them.
+- Only the *All traffic* mode is a full-tunnel VPN, so only that one turns the other VPNs off (with
+  *One VPN at a time*). *Encrypted DNS only* and the *SOCKS5 proxy* (`127.0.0.1:40000`) leave the
+  routes alone.
+- The `cloudflare-warp` package also adds Cloudflare's own tray app (*Cloudflare One Client*). You don't
+  need it; remove it from your startup applications if you don't want two icons.
 
 ### WireGuard and DNS
 
@@ -181,7 +205,8 @@ interface except its own. The `tunelux-tailscale-uyum` service:
 - keeps a routing rule *to Tailscale's per-device routes (table 52)* in front of the other VPN's
   rules, and moves it back to the front when a VPN adds its own;
 - adds an allow rule for the `tailscale0` interface (and Tailscale's DNS, `100.100.100.100`) to
-  Windscribe's firewall, again whenever Windscribe rewrites it.
+  Windscribe's firewall and to Cloudflare WARP's (`inet cloudflare-warp`), again whenever they are
+  rewritten.
 
 Table 52 only contains routes to your actual Tailscale devices, so nothing else bypasses the VPN.
 Stop it with `sudo systemctl disable --now tunelux-tailscale-uyum`; its rules are removed when it stops.
@@ -197,6 +222,7 @@ tunelux status [--no-windscribe] Print the VPN status as JSON
 tunelux windscribe on [LOCATION] Connect Windscribe (city, nickname, country code or "best")
 tunelux windscribe off           Disconnect Windscribe
 tunelux windscribe toggle        Connect if off, disconnect if on
+tunelux warp on|off|toggle       Turn Cloudflare WARP on / off / the other way
 tunelux wg up NAME               Turn a WireGuard connection on
 tunelux wg down NAME             Turn a WireGuard connection off
 tunelux wg toggle [NAME]         Turn a connection on/off (default: the last one used)

@@ -11,7 +11,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
-from . import dns, guncelle, islemler, ortak, tailscale, windscribe, wireguard  # noqa: E402
+from . import dns, guncelle, islemler, ortak, tailscale, warp, windscribe, wireguard  # noqa: E402
 from .ceviri import DIL_ADLARI, _  # noqa: E402
 from .ortak import KomutHatasi  # noqa: E402
 
@@ -199,6 +199,211 @@ class WgSatiri(Adw.ExpanderRow):
         soru.present(self.pencere)
 
 
+class WarpGrubu(Adw.PreferencesGroup):
+    """Cloudflare WARP: install, set up (terms + registration), on/off and settings."""
+
+    KIP_ADLARI = {"warp": _("All traffic (WARP)"), "doh": _("Encrypted DNS only (1.1.1.1)"),
+                  "proxy": _("SOCKS5 proxy (127.0.0.1:{port})")}
+    AILE_ADLARI = {"off": _("Off"), "malware": _("Block malware"), "full": _("Block malware and adult content")}
+    PROTOKOL_ADLARI = {"auto": _("Automatic"), "MASQUE": "MASQUE", "WireGuard": "WireGuard"}
+
+    def __init__(self, pencere):
+        super().__init__(title="Cloudflare WARP",
+                         description=_("Cloudflare's free VPN (1.1.1.1 with WARP), through the official client"))
+        self.pencere = pencere
+        self._sessiz = False
+        self._bekliyor = False
+        self._d = None
+        self._hesap = None
+
+        self.satir = Adw.ActionRow(title=_("Cloudflare WARP"), subtitle=_("Checking…"))
+        self.eylem = Gtk.Button(valign=Gtk.Align.CENTER, visible=False, css_classes=["suggested-action"])
+        self.eylem.connect("clicked", lambda *_a: self._eylem())
+        self.satir.add_suffix(self.eylem)
+        self.anahtar = Gtk.Switch(valign=Gtk.Align.CENTER, sensitive=False, visible=False)
+        self.anahtar.connect("notify::active", self._anahtar_degisti)
+        self.satir.add_suffix(self.anahtar)
+        self.add(self.satir)
+
+        a = warp.ayarlar()
+        self.ayarlar = Adw.ExpanderRow(title=_("WARP settings"), visible=False)
+        self.kip = self._secim(_("Mode"), warp.KIPLER,
+                               [self.KIP_ADLARI[k].format(port=warp.VEKIL_PORTU) for k in warp.KIPLER], a["mod"], "mod")
+        self.kip.set_subtitle(_("Only “All traffic” is a VPN; the others leave your traffic as it is"))
+        self.aile = self._secim(_("1.1.1.1 for Families"), warp.AILE,
+                                [self.AILE_ADLARI[k] for k in warp.AILE], a["aile"], "aile")
+        self.protokol = self._secim(_("Tunnel protocol"), warp.PROTOKOLLER,
+                                    [self.PROTOKOL_ADLARI[k] for k in warp.PROTOKOLLER], a["protokol"], "protokol")
+        self.protokol.set_subtitle(_("If WARP does not connect on your network, try the other one"))
+        self.lisans = Adw.EntryRow(title=_("WARP+ license key"), show_apply_button=True)
+        self.lisans.connect("apply", lambda *_a: self._lisans())
+        for satir in (self.kip, self.aile, self.protokol, self.lisans):
+            self.ayarlar.add_row(satir)
+        self.add(self.ayarlar)
+
+    def _secim(self, baslik, anahtarlar, adlar, secili, ayar_adi):
+        satir = Adw.ComboRow(title=baslik, model=Gtk.StringList.new(adlar))
+        satir.set_selected(anahtarlar.index(secili) if secili in anahtarlar else 0)
+        satir.connect("notify::selected", lambda r, _p: self._ayar(ayar_adi, anahtarlar[r.get_selected()]))
+        return satir
+
+    # ---------- durum ----------
+
+    def guncelle(self, d: dict | None):
+        if self._bekliyor:
+            return
+        self._d = d
+        hata = (d or {}).get("hata", "not-installed")
+        eylem = ""
+        if d is None or hata == "not-installed":
+            yol = warp.kurulum_yolu()
+            if yol in ("rpm", "apt"):
+                alt, eylem = _("Not installed · Tunelux can install Cloudflare's official client"), _("Install…")
+            elif yol == "aur":
+                alt, eylem = _("Not installed · on Arch it comes from the AUR (cloudflare-warp-bin)"), _("Open AUR page")
+            else:
+                alt, eylem = _("Not installed · get the cloudflare-warp package from Cloudflare"), _("Open download page")
+        elif hata == "service-stopped":
+            alt, eylem = _("The WARP service (warp-svc) is not running"), _("Start")
+        elif hata in ("terms", "not-registered"):
+            alt, eylem = _("Installed · set it up to use it"), _("Set up…")
+        elif d["durum"] == "bagli":
+            alt = _("Connected")
+            if d["mod"] == "doh":
+                alt = _("On · encrypted DNS only (1.1.1.1)")
+            elif d["mod"] == "proxy":
+                alt = _("On · SOCKS5 proxy at 127.0.0.1:{port}").format(port=warp.VEKIL_PORTU)
+            if self._hesap:
+                alt += f" · {self._hesap}"
+        elif d["durum"] == "baglaniyor":
+            alt = _("Connecting…")
+        elif d["durum"] == "hata":
+            alt = _("Can't connect: {reason}").format(reason=d["neden"] or hata)
+        else:
+            alt = _("Disconnected")
+        hazir = bool(d and d.get("hazir"))
+        self.satir.set_subtitle(alt)
+        self.eylem.set_label(eylem)
+        self.eylem.set_visible(bool(eylem))
+        self.eylem.set_sensitive(True)
+        self._sessiz = True
+        self.anahtar.set_visible(hazir)
+        self.anahtar.set_sensitive(hazir)
+        self.anahtar.set_active(hazir and d["durum"] in ("bagli", "baglaniyor"))
+        self._sessiz = False
+        self.ayarlar.set_visible(hazir)
+        if hazir and self._hesap is None:
+            self._hesap = ""
+            arka_planda(warp.hesap, lambda h: (setattr(self, "_hesap", h), self.guncelle(self._d)), lambda e: None)
+
+    def _bekle(self, metin: str):
+        self._bekliyor = True
+        self.eylem.set_sensitive(False)
+        self.anahtar.set_sensitive(False)
+        self.satir.set_subtitle(metin)
+
+    def _serbest(self, *_a):
+        self._bekliyor = False
+        self.pencere.yenile()
+        return GLib.SOURCE_REMOVE
+
+    def _hata(self, e):
+        self._serbest()
+        mesaj = {"cancelled": _("Cancelled"), "unsupported": _("This system is not supported")}.get(str(e), str(e))
+        self.pencere.bildir(_("Cloudflare WARP: {message}").format(message=mesaj))
+
+    # ---------- düğmeler ----------
+
+    def _eylem(self):
+        hata = (self._d or {}).get("hata", "not-installed")
+        if self._d is None or hata == "not-installed":
+            yol = warp.kurulum_yolu()
+            if yol in ("rpm", "apt"):
+                self._kurulum_sor()
+            else:
+                adres = ("https://aur.archlinux.org/packages/cloudflare-warp-bin" if yol == "aur"
+                         else "https://pkg.cloudflareclient.com/")
+                Gio.AppInfo.launch_default_for_uri(adres, None)
+        elif hata == "service-stopped":
+            self._bekle(_("Starting…"))
+            arka_planda(warp.servisi_baslat, self._serbest, self._hata)
+        else:
+            self._sartlari_sor()
+
+    def _kurulum_sor(self):
+        dlg = Adw.AlertDialog(
+            heading=_("Install Cloudflare WARP?"),
+            body=_("Cloudflare's package repository is added and its official client (cloudflare-warp) is "
+                   "installed, so it is updated with your system. You'll be asked for your password."))
+        dlg.add_response("vazgec", _("Cancel"))
+        dlg.add_response("kur", _("Install"))
+        dlg.set_response_appearance("kur", Adw.ResponseAppearance.SUGGESTED)
+        dlg.set_default_response("kur")
+
+        def yanit(_d, r):
+            if r != "kur":
+                return
+            self._bekle(_("Installing… (you'll be asked for your password)"))
+            arka_planda(warp.kur, lambda _s: (self._serbest(), self.pencere.bildir(
+                _("Cloudflare WARP is installed. Set it up to use it."))), self._hata)
+        dlg.connect("response", yanit)
+        dlg.present(self.pencere)
+
+    def _sartlari_sor(self):
+        kutu = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, halign=Gtk.Align.CENTER)
+        kutu.append(Gtk.LinkButton(uri=warp.SARTLAR, label=_("Cloudflare WARP Terms of Service")))
+        kutu.append(Gtk.LinkButton(uri=warp.GIZLILIK, label=_("Cloudflare Privacy Policy")))
+        dlg = Adw.AlertDialog(
+            heading=_("Set up Cloudflare WARP"),
+            body=_("This computer is registered with Cloudflare as a new WARP device. To use WARP you need to "
+                   "accept Cloudflare's Terms of Service and Privacy Policy. Tunelux never accepts them for you."))
+        dlg.set_extra_child(kutu)
+        dlg.add_response("vazgec", _("Cancel"))
+        dlg.add_response("kabul", _("Accept and register"))
+        dlg.set_response_appearance("kabul", Adw.ResponseAppearance.SUGGESTED)
+
+        def yanit(_d, r):
+            if r != "kabul":
+                return
+            self._bekle(_("Registering…"))
+            arka_planda(warp.kaydol, lambda _s: (self._serbest(), self.pencere.bildir(
+                _("Cloudflare WARP is ready"))), self._hata)
+        dlg.connect("response", yanit)
+        dlg.present(self.pencere)
+
+    def _anahtar_degisti(self, anahtar, _p):
+        if self._sessiz:
+            return
+        acik = anahtar.get_active()
+        self._bekle(_("Connecting…") if acik else _("Disconnecting…"))
+
+        def bitti(_s):
+            # warp-cli connect beklemeden döner; durum birkaç saniye "Connecting" kalır
+            GLib.timeout_add_seconds(2, self._serbest)
+            self.pencere.yenile(ws=True)
+        arka_planda(islemler.warp_ac if acik else islemler.warp_kapat, bitti, self._hata)
+
+    def _ayar(self, ad: str, deger: str):
+        if self._sessiz:
+            return
+        arka_planda(lambda: warp.ayar_degistir(**{ad: deger}),
+                    lambda _s: (self.pencere.bildir(_("Cloudflare WARP settings saved")), self.pencere.yenile()),
+                    self._hata)
+
+    def _lisans(self):
+        anahtar = self.lisans.get_text().strip()
+        if not warp.LISANS.match(anahtar):
+            self.pencere.bildir(_("A WARP+ key looks like this: xxxxxxxx-xxxxxxxx-xxxxxxxx"))
+            return
+
+        def bitti(_s):
+            self.lisans.set_text("")
+            self._hesap = None
+            self.pencere.bildir(_("WARP+ license added"))
+            self.pencere.yenile()
+        arka_planda(lambda: warp.lisans_ekle(anahtar), bitti, self._hata)
+
+
 class Pencere(Adw.ApplicationWindow):
     def __init__(self, uygulama):
         super().__init__(application=uygulama, title="Tunelux", default_width=480, default_height=720)
@@ -255,6 +460,10 @@ class Pencere(Adw.ApplicationWindow):
         self.konum_satiri.connect("notify::selected", self._konum_secildi)
         grup.add(self.konum_satiri)
         sayfa.add(grup)
+
+        # ---------- Cloudflare WARP ----------
+        self.warp_grubu = WarpGrubu(self)
+        sayfa.add(self.warp_grubu)
 
         # ---------- WireGuard ----------
         self.wg_grubu = Adw.PreferencesGroup(
@@ -402,7 +611,8 @@ class Pencere(Adw.ApplicationWindow):
             ts = tailscale.durum()
             uyum = (tailscale.uyum_kurulu(), tailscale.uyum_aktif())
             self._disari = islemler.dis_vpnler(wg)
-            return ws, wg, wg_hata, ts, uyum
+            wp = warp.durum() if warp.kurulu() else None
+            return ws, wg, wg_hata, ts, uyum, wp
 
         def bitti(veri):
             self._yenileniyor = False
@@ -414,7 +624,8 @@ class Pencere(Adw.ApplicationWindow):
 
         arka_planda(topla, bitti, hata)
 
-    def _goster(self, ws, wg, wg_hata, ts, uyum, tam=False):
+    def _goster(self, ws, wg, wg_hata, ts, uyum, wp, tam=False):
+        self.warp_grubu.guncelle(wp)
         adlar = sorted({d["ad"] for d in self._disari})
         if adlar:
             self.uyari.set_title(_("{vpn} is on outside Tunelux. Two VPNs at the same time can mix up "
@@ -666,7 +877,7 @@ class Uygulama(Adw.Application):
                         version=ortak.SURUM, developer_name="abdullahnil",
                         website="https://github.com/abdullahnil/tunelux",
                         issue_url="https://github.com/abdullahnil/tunelux/issues",
-                        comments=_("One switchboard for Windscribe, WireGuard and Tailscale"),
+                        comments=_("One switchboard for Windscribe, Cloudflare WARP, WireGuard and Tailscale"),
                         license_type=Gtk.License.MIT_X11).present(self.pencere)
 
 

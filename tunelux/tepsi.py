@@ -110,7 +110,8 @@ class Tepsi:
     def _goster(self, ozet):
         ws = ozet["windscribe"]
         wg = ozet["wireguard"]
-        imza = repr((ws and (ws["hazir"], ws["durum"], ws["konum"], ws["ip"]),
+        wp = ozet.get("warp")
+        imza = repr((ws and (ws["hazir"], ws["durum"], ws["konum"], ws["ip"]), wp and (wp["hazir"], wp["durum"]),
                      [(b["ad"], b["aktif"]) for b in wg], self._mesgul, ozet.get("guncelleme")))
         if imza == self._imza:
             return GLib.SOURCE_REMOVE
@@ -128,6 +129,15 @@ class Tepsi:
             oge.connect("toggled", lambda o: self._calistir(
                 islemler.windscribe_ac if o.get_active() else islemler.windscribe_kapat))
             self.menu.append(oge)
+        if wp is not None and wp["hazir"]:
+            if wp["durum"] in ("bagli", "baglaniyor"):
+                acik_olan = acik_olan or "Cloudflare WARP"
+            oge = Gtk.CheckMenuItem(label="Cloudflare WARP")
+            oge.set_active(wp["durum"] in ("bagli", "baglaniyor"))
+            oge.set_sensitive(not self._mesgul)
+            oge.connect("toggled", lambda o: self._calistir(
+                islemler.warp_ac if o.get_active() else islemler.warp_kapat))
+            self.menu.append(oge)
         for b in wg:
             if b["aktif"]:
                 acik_olan = acik_olan or f"WireGuard · {b['ad']}"
@@ -137,7 +147,7 @@ class Tepsi:
             oge.connect("toggled", lambda o, ad=b["ad"]: self._calistir(
                 (lambda: islemler.wg_ac(ad)) if o.get_active() else (lambda: islemler.wg_kapat(ad))))
             self.menu.append(oge)
-        if ws is None and not wg:
+        if ws is None and not wg and not (wp and wp["hazir"]):
             self.menu.append(Gtk.MenuItem(label=_("No VPN connections yet"), sensitive=False))
 
         if ozet.get("guncelleme"):

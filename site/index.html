@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tunelux — Linux için VPN kontrol paneli</title>
-<meta name="description" content="Tunelux: Linux için VPN kontrol paneli. Windscribe'ı aç/kapat, WireGuard bağlantılarını istediğin DNS ile kullan, VPN açıkken Tailscale çalışmaya devam etsin. GTK 4 + libadwaita, GNOME üst çubuk göstergesi.">
+<meta name="description" content="Tunelux: Linux için VPN kontrol paneli. Windscribe'ı ve Cloudflare WARP'ı aç/kapat, WireGuard bağlantılarını istediğin DNS ile kullan, VPN açıkken Tailscale çalışmaya devam etsin. GTK 4 + libadwaita, GNOME üst çubuk göstergesi.">
 <meta property="og:title" content="Tunelux">
-<meta property="og:description" content="Linux için VPN kontrol paneli: Windscribe, WireGuard ve Tailscale tek yerde.">
+<meta property="og:description" content="Linux için VPN kontrol paneli: Windscribe, Cloudflare WARP, WireGuard ve Tailscale tek yerde.">
 <meta property="og:image" content="https://abdullahnil.github.io/tunelux/logo.png">
 <meta property="og:url" content="https://abdullahnil.github.io/tunelux/">
 <meta name="theme-color" content="#f5f7fb" media="(prefers-color-scheme: light)">
@@ -290,7 +290,7 @@ footer .links a{color:var(--muted)}
     <div>
       <span class="badge"><b data-ver>v{{VERSION}}</b><span data-i18n="hero.badge">GTK 4 + libadwaita · MIT lisanslı</span></span>
       <h1><span data-i18n="hero.t1">Bütün VPN'lerin,</span><br><span class="grad" data-i18n="hero.t2">tek bir düğmede.</span></h1>
-      <p class="lead" data-i18n="hero.lead">Tunelux, Windscribe'ı açıp kapatır, WireGuard bağlantılarını istediğin DNS ile kullandırır ve bir VPN açıkken Tailscale'in çalışmaya devam etmesini sağlar. Hepsi üst çubuktaki küçük bir kapsülden.</p>
+      <p class="lead" data-i18n="hero.lead">Tunelux, Windscribe'ı ve Cloudflare WARP'ı açıp kapatır, WireGuard bağlantılarını istediğin DNS ile kullandırır ve bir VPN açıkken Tailscale'in çalışmaya devam etmesini sağlar. Hepsi üst çubuktaki küçük bir kapsülden.</p>
       <div class="cta">
         <a class="btn primary" href="https://github.com/abdullahnil/tunelux/releases/latest"><svg><use href="#i-dl"/></svg><span data-i18n="cta.download">İndir</span></a>
         <a class="btn ghost" href="https://github.com/abdullahnil/tunelux"><svg><use href="#i-github"/></svg><span data-i18n="cta.source">Kaynak kod</span></a>
@@ -380,8 +380,8 @@ footer .links a{color:var(--muted)}
       <div class="feat reveal"><div class="ic c-r"><svg><use href="#i-warn"/></svg></div><h3 data-i18n="f5.t">Başka VPN uyarısı</h3><p data-i18n="f5.p">Mullvad, Proton, NordVPN ya da OpenVPN Tunelux dışından açıksa söyler; onlara dokunmaz.</p></div>
       <div class="feat reveal"><div class="ic c-t"><svg><use href="#i-dns"/></svg></div><h3 data-i18n="f6.t">Sızıntısız DNS</h3><p data-i18n="f6.p">Tünel açıkken bütün sorgular seçtiğin DNS'e gider. Her yerde DoT zorunlu olan sistemlerde VPN'in düşmesini de önler.</p></div>
       <div class="feat reveal"><div class="ic c-a"><svg><use href="#i-file"/></svg></div><h3 data-i18n="f7.t">Şeffaf .conf dosyaları</h3><p data-i18n="f7.p">İçe aktarılan dosyanın bir kopyası yalnızca sana açık tutulur; dışa aktardığında içindeki DNS kullandığınla aynıdır.</p></div>
-      <div class="feat reveal"><div class="ic c-r"><svg><use href="#i-tunnel"/></svg></div><h3 data-i18n="f8.t">Dash kısayolları</h3><p data-i18n="f8.p">Uygulama simgesine sağ tıkla: Windscribe aç/kapat, WireGuard aç/kapat, bütün VPN'leri kapat; sonucu bildirimle görürsün.</p></div>
-      <div class="feat reveal"><div class="ic c-b"><svg><use href="#i-check"/></svg></div><h3 data-i18n="f9.t">Şifren gerekmez</h3><p data-i18n="f9.p">Windscribe'ın kendi komut aracını kullanır; Tunelux hiçbir sunucuya bir şey göndermez, hesabına dokunmaz.</p></div>
+      <div class="feat reveal"><div class="ic c-r"><svg><use href="#i-tunnel"/></svg></div><h3 data-i18n="f8.t">Dash kısayolları</h3><p data-i18n="f8.p">Uygulama simgesine sağ tıkla: Windscribe, WireGuard ya da Cloudflare WARP aç/kapat, bütün VPN'leri kapat; sonucu bildirimle görürsün.</p></div>
+      <div class="feat reveal"><div class="ic c-b"><svg><use href="#i-check"/></svg></div><h3 data-i18n="f9.t">Cloudflare WARP, baştan sona pencereden</h3><p data-i18n="f9.p">Resmi istemciyi Cloudflare'in deposundan kurar; şartları sen kabul edersin, kayıt ve ayarlar (yalnızca DNS, SOCKS5, 1.1.1.1 for Families, WARP+) Tunelux'tan.</p></div>
     </div>
   </div>
 </section>
@@ -412,7 +412,7 @@ footer .links a{color:var(--muted)}
       <div class="reqs">
         <div class="req"><svg><use href="#i-check"/></svg><div><span data-i18n="r1">GTK 4 ve libadwaita 1.5+</span><small data-i18n="r1s">Fedora 40+, Ubuntu 24.04+, Debian 13+, Arch</small></div></div>
         <div class="req"><svg><use href="#i-check"/></svg><div><span>NetworkManager + systemd-resolved</span><small data-i18n="r2s">WireGuard ve bağlantıya özel DNS için; çoğu dağıtımda varsayılan</small></div></div>
-        <div class="req"><svg><use href="#i-check"/></svg><div><span data-i18n="r3">Windscribe ve Tailscale (isteğe bağlı)</span><small data-i18n="r3s">Hangisi kuruluysa o bölüm çalışır</small></div></div>
+        <div class="req"><svg><use href="#i-check"/></svg><div><span data-i18n="r3">Windscribe, Cloudflare WARP ve Tailscale (isteğe bağlı)</span><small data-i18n="r3s">Hangisi kuruluysa o bölüm çalışır</small></div></div>
         <div class="req"><svg><use href="#i-check"/></svg><div><span data-i18n="r4">GNOME Shell 46–50 (isteğe bağlı)</span><small data-i18n="r4s">Üst çubuk kapsülü için; diğer masaüstlerinde tepsi simgesi</small></div></div>
       </div>
       <div class="distros"><span>Fedora</span><span>RHEL</span><span>Ubuntu</span><span>Debian</span><span>Linux Mint</span><span>Arch</span><span>Manjaro</span><span>EndeavourOS</span></div>
@@ -537,7 +537,7 @@ footer .links a{color:var(--muted)}
       <a href="https://github.com/abdullahnil/tunelux/issues" data-i18n="foot.iss">Sorun bildir</a>
       <a href="https://abdullahnil.github.io/drivux/">Drivux</a>
     </span>
-    <span class="disclaimer" data-i18n="foot.disc">Tunelux'un Windscribe, WireGuard ya da Tailscale ile bir bağlantısı yoktur ve onlar tarafından onaylanmamıştır. Adlar sahiplerinin ticari markasıdır; Tunelux onların logolarını kullanmaz.</span>
+    <span class="disclaimer" data-i18n="foot.disc">Tunelux'un Windscribe, Cloudflare, WireGuard ya da Tailscale ile bir bağlantısı yoktur ve onlar tarafından onaylanmamıştır. Adlar sahiplerinin ticari markasıdır; Tunelux onların logolarını kullanmaz.</span>
   </div>
 </footer>
 
@@ -546,7 +546,7 @@ const EN = {
   "nav.features":"Features","nav.screens":"Screenshots","nav.install":"Install","nav.how":"How it works","nav.faq":"FAQ",
   "hero.badge":"GTK 4 + libadwaita · MIT licensed",
   "hero.t1":"All your VPNs,","hero.t2":"behind one button.",
-  "hero.lead":"Tunelux turns Windscribe on and off, runs your WireGuard connections with the DNS you choose, and keeps Tailscale working while a VPN is on. All from a small pill in the top bar.",
+  "hero.lead":"Tunelux turns Windscribe and Cloudflare WARP on and off, runs your WireGuard connections with the DNS you choose, and keeps Tailscale working while a VPN is on. All from a small pill in the top bar.",
   "cta.download":"Download","cta.source":"Source code","cta.star":"Star on GitHub",
   "meta.1":".rpm, .deb and Arch packages","meta.2":"Never slows your games","meta.3":"English and Turkish",
   "pill.try":"Try it: click the buttons ↑",
@@ -565,13 +565,13 @@ const EN = {
   "f5.t":"Other-VPN warning","f5.p":"If Mullvad, Proton, NordVPN or OpenVPN is on outside Tunelux, it tells you, and leaves them alone.",
   "f6.t":"Leak-free DNS","f6.p":"While a tunnel is on every lookup goes to the DNS you chose. It also stops VPNs from dropping on systems that force DoT everywhere.",
   "f7.t":"Transparent .conf files","f7.p":"A copy of each imported file is kept readable only by you; when you export it, its DNS matches what is in use.",
-  "f8.t":"Dash shortcuts","f8.p":"Right-click the app icon: Windscribe on/off, WireGuard on/off, turn every VPN off, with a notification.",
-  "f9.t":"No password needed","f9.p":"It uses Windscribe's own command line tool; Tunelux sends nothing to any server and never touches your account.",
+  "f8.t":"Dash shortcuts","f8.p":"Right-click the app icon: Windscribe, WireGuard or Cloudflare WARP on/off, turn every VPN off, with a notification.",
+  "f9.t":"Cloudflare WARP, all from the window","f9.p":"It installs the official client from Cloudflare's repository; you accept the terms, and registration and settings (DNS only, SOCKS5, 1.1.1.1 for Families, WARP+) are done in Tunelux.",
   "s.eyebrow":"Screenshots","s.title":"Made to fit in with GNOME.","s.sub":"Built with GTK 4 and libadwaita; follows your light or dark theme.",
   "s.1":"The main window: Windscribe, WireGuard connections and Tailscale","s.2":"A VPN turned on outside Tunelux is flagged","s.3":"The pill's right-click menu","s.4":"Three looks: simple icons, text, single icon","s.note":"The screenshots use sample data.",
   "i.eyebrow":"Install","i.title":"Ready in a minute.","i.sub":"Install the package for your distro and open Tunelux from the app menu. On GNOME, log out and back in once to get the top bar indicator too.",
   "r1":"GTK 4 and libadwaita 1.5+","r1s":"Fedora 40+, Ubuntu 24.04+, Debian 13+, Arch","r2s":"For WireGuard and per-connection DNS; the default on most distros",
-  "r3":"Windscribe and Tailscale (optional)","r3s":"Each section works when its app is installed","r4":"GNOME Shell 46–50 (optional)","r4s":"For the top bar pill; a tray icon on other desktops",
+  "r3":"Windscribe, Cloudflare WARP and Tailscale (optional)","r3s":"Each section works when its app is installed","r4":"GNOME Shell 46–50 (optional)","r4s":"For the top bar pill; a tray icon on other desktops",
   "i.tabSrc":"From source","copy":"Copy","copied":"Copied!",
   "c.rpm":"# Download the .rpm from the Releases page, then:","c.gnome":"# GNOME: log out and back in once, then:","c.deb":"# Ubuntu 24.04+ / Debian 13+ / Linux Mint 22+",
   "c.arch":"# The package from the release:","c.arch2":"# or build it yourself with the PKGBUILD:",
@@ -595,7 +595,7 @@ const EN = {
   "q7":"How do I uninstall?","a7":"<code>sudo dnf remove tunelux</code> on Fedora, <code>sudo apt remove tunelux</code> on Ubuntu/Debian, <code>sudo pacman -R tunelux</code> on Arch. The Tailscale service stops and its rules are removed. Your WireGuard connections stay in NetworkManager.",
   "end.t":"Put your VPNs behind one button.","end.s":"Free, open source and simple.",
   "foot.lic":"MIT License","foot.rel":"Releases","foot.iss":"Report an issue",
-  "foot.disc":"Tunelux is not affiliated with or endorsed by Windscribe, WireGuard or Tailscale. The names are trademarks of their owners; Tunelux does not use their logos."
+  "foot.disc":"Tunelux is not affiliated with or endorsed by Windscribe, Cloudflare, WireGuard or Tailscale. The names are trademarks of their owners; Tunelux does not use their logos."
 };
 
 // Save the Turkish (default) strings from the page so we can switch back.

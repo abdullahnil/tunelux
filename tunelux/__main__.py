@@ -5,6 +5,7 @@
   tunelux windscribe on [LOCATION] Connect Windscribe (city, nickname, country code or "best")
   tunelux windscribe off           Disconnect Windscribe
   tunelux windscribe toggle        Connect if off, disconnect if on
+  tunelux warp on|off|toggle       Turn Cloudflare WARP on / off / the other way
   tunelux wg up NAME               Turn a WireGuard connection on
   tunelux wg down NAME             Turn a WireGuard connection off
   tunelux wg toggle [NAME]         Turn a connection on/off (default: the last one used)
@@ -65,6 +66,19 @@ def main() -> int:
         elif komut == "windscribe" and arg[1:2] == ["toggle"]:
             acik = islemler.windscribe_degistir()
             mesaj = _("Windscribe is connecting…") if acik else _("Windscribe is off")
+            print(mesaj)
+            if bildir:
+                _bildir(mesaj)
+        elif komut == "warp" and arg[1:2] in (["on"], ["off"], ["toggle"]):
+            if arg[1] == "on":
+                islemler.warp_ac()
+                acik = True
+            elif arg[1] == "off":
+                islemler.warp_kapat()
+                acik = False
+            else:
+                acik = islemler.warp_degistir()
+            mesaj = _("Cloudflare WARP is connecting…") if acik else _("Cloudflare WARP is off")
             print(mesaj)
             if bildir:
                 _bildir(mesaj)
