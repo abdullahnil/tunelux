@@ -575,7 +575,7 @@ class Pencere(Adw.ApplicationWindow):
         self.yerel_yazi = Gtk.Label(css_classes=["caption"], wrap=True, justify=Gtk.Justification.CENTER)
         self.yerel_izin = Gtk.Button(label=_("Allow"), css_classes=["suggested-action"], visible=False,
                                      valign=Gtk.Align.CENTER)
-        self.yerel_izin.connect("clicked", lambda *_a: self.ws_yerel.set_active(True))
+        self.yerel_izin.connect("clicked", lambda *_a: self.yerel_koru.set_active(True))
         for w in (self.yerel_simge, self.yerel_yazi, self.yerel_izin):
             self.yerel_kutusu.append(w)
         for w in (self.guc, self.durum_baslik, self.durum_alt, self.yerel_kutusu):
@@ -605,13 +605,6 @@ class Pencere(Adw.ApplicationWindow):
         self.konum_satiri.set_expression(Gtk.PropertyExpression.new(Gtk.StringObject, None, "string"))
         self.konum_satiri.connect("notify::selected", self._konum_secildi)
         self.ws_satiri.add_row(self.konum_satiri)
-        self.ws_yerel = Adw.SwitchRow(
-            title=_("Allow the local network (printer, NAS, TV)"),
-            subtitle=_("Windscribe's firewall blocks them. This allows only the network you are on, through "
-                       "Tunelux's helper; Windscribe's own “Allow LAN traffic” does the same. Asks for your password once."),
-            active=windscribe.yerel_izin_acik())
-        self.ws_yerel.connect("notify::active", self._ws_yerel_degisti)
-        self.ws_satiri.add_row(self.ws_yerel)
         self.ws_uygulamasi = None
         self._ws_ac_dugmesi()
         vpn_grubu.add(self.ws_satiri)
@@ -641,6 +634,18 @@ class Pencere(Adw.ApplicationWindow):
         self.warp_satiri = WarpSatiri(self)
         vpn_grubu.add(self.warp_satiri)
         sayfa.add(vpn_grubu)
+
+        # ---------- yerel ağ (her VPN için ortak) ----------
+        yerel_grubu = Adw.PreferencesGroup(title=_("Local network"))
+        self.yerel_koru = Adw.SwitchRow(
+            title=_("Keep the local network while a VPN is on"),
+            subtitle=_("The printer, NAS and TV on the network you are on stay reachable: their traffic goes out "
+                       "of your Ethernet or Wi-Fi card and through the VPN's firewall. If a remote network uses the "
+                       "same addresses (e.g. 192.168.1.x), the local one wins. Asks for your password once."),
+            active=yerel.koruma_acik())
+        self.yerel_koru.connect("notify::active", self._yerel_koru_degisti)
+        yerel_grubu.add(self.yerel_koru)
+        sayfa.add(yerel_grubu)
 
         # yuva kimliği → satır; her satıra sürükleme tutamağı ve Alt+↑/↓
         self._vpn_satirlari = {"ws": self.ws_satiri, "wg": self.wg_satiri, "cf": self.warp_satiri}
@@ -995,20 +1000,22 @@ class Pencere(Adw.ApplicationWindow):
         """Açık VPN'lerle yerel ağ erişilebilir mi: durum alanının altında tek satır."""
         vpn = {k: v for k, v in self._yerel.get("vpn", {}).items() if v is not None}
         aglar = ", ".join(self._yerel.get("aglar", []))
-        if not vpn or not aglar:
+        # VPN kapalıyken de görünür: bir Tailscale alt ağ rotası yerel ağı kesebilir
+        if not aglar or not (vpn or self._yerel.get("engelleyenler")):
             self.yerel_kutusu.set_visible(False)
             return
-        engelli = [kayit.yuva(k).ad for k, v in vpn.items() if v is False]
+        adlar = {**{y.kimlik: y.ad for y in kayit.YUVALAR}, "ts": "Tailscale"}
+        engelli = [adlar.get(k, k) for k in self._yerel.get("engelleyenler", [])]
         if engelli:
             self.yerel_simge.set_from_icon_name("dialog-warning-symbolic")
             self.yerel_yazi.set_label(_("Local network blocked by {vpn} · printer, NAS, TV").format(vpn=", ".join(engelli)))
         else:
             self.yerel_simge.set_from_icon_name("network-workgroup-symbolic")
             self.yerel_yazi.set_label(_("Local network reachable · {networks}").format(networks=aglar))
-        self.yerel_izin.set_visible(vpn.get("ws") is False and not self.ws_yerel.get_active())
+        self.yerel_izin.set_visible(bool(engelli) and not self.yerel_koru.get_active())
         self.yerel_kutusu.set_visible(True)
 
-    def _ws_yerel_degisti(self, satir, _p):
+    def _yerel_koru_degisti(self, satir, _p):
         if self._sessiz:
             return
         acik = satir.get_active()
@@ -1027,7 +1034,7 @@ class Pencere(Adw.ApplicationWindow):
             self._sessiz = False
             son()
             self.bildir(_("Cancelled") if str(e) == "cancelled" else str(e))
-        arka_planda(lambda: windscribe.yerel_izin_ayarla(acik), son, hata)
+        arka_planda(lambda: yerel.koruma_ayarla(acik), son, hata)
 
     def _guc_tiklandi(self):
         acik = self._herhangi_acik

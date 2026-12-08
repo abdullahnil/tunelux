@@ -285,11 +285,14 @@ TR = {
     "All": "Hepsi",
 
     # yerel ağ
-    "Allow the local network (printer, NAS, TV)": "Yerel ağa izin ver (yazıcı, NAS, TV)",
-    "Windscribe's firewall blocks them. This allows only the network you are on, through Tunelux's helper; "
-    "Windscribe's own “Allow LAN traffic” does the same. Asks for your password once.":
-        "Windscribe'ın güvenlik duvarı bunları engeller. Bu ayar Tunelux'un yardımcı servisiyle yalnızca bulunduğun "
-        "ağa izin verir; Windscribe'ın kendi “Allow LAN traffic” ayarı da aynı işi görür. Parolan bir kez istenir.",
+    "Local network": "Yerel ağ",
+    "Keep the local network while a VPN is on": "VPN açıkken yerel ağı koru",
+    "The printer, NAS and TV on the network you are on stay reachable: their traffic goes out of your Ethernet or "
+    "Wi-Fi card and through the VPN's firewall. If a remote network uses the same addresses (e.g. 192.168.1.x), "
+    "the local one wins. Asks for your password once.":
+        "Bulunduğun ağdaki yazıcı, NAS ve TV erişilebilir kalır: onlara giden trafik Ethernet ya da Wi-Fi kartından "
+        "çıkar ve VPN'in güvenlik duvarından geçer. Uzaktaki bir ağ aynı adresleri kullanıyorsa (ör. 192.168.1.x) "
+        "yerel ağ kazanır. Parolan bir kez istenir.",
     "Local network blocked by {vpn} · printer, NAS, TV": "Yerel ağ {vpn} tarafından engelli · yazıcı, NAS, TV",
     "Local network reachable · {networks}": "Yerel ağ erişilebilir · {networks}",
 

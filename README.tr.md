@@ -183,19 +183,26 @@ imza anahtarıyla), böylece WARP sisteminle birlikte güncellenir.
 
 ### Yerel ağ (yazıcı, NAS, TV)
 
-Bir VPN açıkken durumun altındaki satır yerel ağın hâlâ erişilebilir olup olmadığını söyler:
+Bir VPN açıkken bulunduğun ağdaki yazıcıyı, NAS'ı ya da TV'yi iki şey kesebilir: oraya giden
+trafiğin bir tünele girmesi (aynı adresleri yönlendiren bir WireGuard bağlantısı, bir Tailscale
+alt ağ rotası, özel aralıkları dışarıda bırakmayan bir WARP) ya da bir VPN'in güvenlik duvarı
+(Windscribe'ın kill switch'i, WARP'ın güvenlik duvarı).
 
-- **Windscribe** onu güvenlik duvarıyla engeller. Windscribe satırındaki *Yerel ağa izin ver*
-  (ya da uyarının yanındaki *İzin ver* düğmesi) yardımcı servise o güvenlik duvarına izin
-  kuralları ekletir: yalnızca Ethernet ve Wi-Fi'nin bağlı olduğu özel ağlar ve yazıcıların
-  bulunması için çok noktaya DNS (mDNS), yalnızca o arayüzlerde; geri kalan her şey yine
-  Windscribe'dan gider. Windscribe'ın kendi *Allow LAN traffic* ayarı da aynı işi görür.
-- **Cloudflare WARP** özel adres aralıklarını varsayılan olarak tünelin dışında bırakır; Tunelux
-  ağının bunların içinde olduğunu denetler.
-- NetworkManager'daki **WireGuard** bağlantıları yerel rotaları tünelin önünde tutar.
+Durumun altındaki satır yerel ağın erişilebilir olup olmadığını, değilse hangi VPN'in kestiğini
+söyler. Yerel ağa giden trafiğin nereye gittiğine (`ip route get`) ve güvenlik duvarlarına bakar;
+cihazlara hiçbir şey gönderilmez.
 
-Bu, bulunduğun ağ içindir. Evdeki yazıcıya dışarıdan ulaşmak için evdeki kendi WireGuard
-sunucunu ya da bir Tailscale alt ağ yönlendiricisini (subnet router) kullan.
+**VPN açıkken yerel ağı koru** (her VPN için tek anahtar, ya da uyarının yanındaki *İzin ver*)
+yardımcı servise şunları yaptırır:
+
+- her yerel ağa kendi Ethernet/Wi-Fi kartından giden bir rota, kendine ait bir tabloda (7731),
+  her VPN'in kurallarının önünde bir kuralla;
+- Windscribe'ın ve WARP'ın güvenlik duvarına o ağlar ve yazıcıların bulunması için çok noktaya
+  DNS (mDNS) için, yalnızca o arayüzlerde izin kuralları.
+
+Geri kalan her şey yine VPN'den gider. Uzaktaki bir ağ aynı adresleri kullanıyorsa (ev
+modemlerinde yaygın: iki 192.168.1.x ağı) yerel ağ kazanır. Evdeki yazıcıya dışarıdan ulaşmak
+için evdeki kendi WireGuard sunucunu ya da bir Tailscale alt ağ yönlendiricisini kullan.
 
 ### WireGuard ve DNS
 
@@ -260,8 +267,14 @@ kendi arayüzü dışındaki her şeyi engeller. `tunelux-tailscale-uyum` servis
   (ve Tailscale DNS'i, `100.100.100.100`) için izin kuralı ekler; kurallar baştan yazıldığında yine ekler.
 
 Tablo 52'de yalnızca gerçek Tailscale cihazlarına giden rotalar vardır; başka hiçbir trafik
-VPN'i atlamaz. Durdurmak için `sudo systemctl disable --now tunelux-tailscale-uyum`; durunca
-kuralları da kaldırılır.
+VPN'i atlamaz.
+
+Aynı servis WARP'ın DNS'ini ve *Yerel ağı koru*'yu da yapar; her işin `/etc/tunelux` altında kendi
+dosyası vardır (`tailscale-kapali`, `warp-dns`, `yerel`), bu yüzden Tailscale uyumunu kapatmak
+yalnızca Tailscale kurallarını kaldırır. Zamanlayıcıyla hiçbir şey çalıştırmaz: bir güvenlik
+duvarı kuralı, ağ arayüzü, rota ya da yönlendirme kuralı değişene (`nft monitor`, `ip monitor`)
+ya da Tunelux bir ayarı değiştirene kadar uyur; aksi hâlde en fazla 2 dakikada bir bakar.
+Durdurmak için `sudo systemctl disable --now tunelux-tailscale-uyum`; durunca kuralları da kaldırılır.
 
 > Kendi WireGuard sunucunun adres aralığını `100.64.0.0/10` dışında tut (`10.x.x.x` ya da
 > `192.168.x.x` kullan), yoksa Tailscale ile çakışır.

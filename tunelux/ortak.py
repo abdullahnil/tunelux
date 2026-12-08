@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-SURUM = "0.10.0"
+SURUM = "0.11.0"
 UYGULAMA_KIMLIGI = "io.github.abdullahnil.Tunelux"
 UYUM_SERVISI = "tunelux-tailscale-uyum.service"
 EKLENTI = "tunelux@abdullahnil.github.io"   # GNOME Shell üst çubuk göstergesi
@@ -166,7 +166,9 @@ def isaret_ayarla(ad: str, acik: bool) -> None:
         raise ValueError(ad)
     dosya = ISARET_KLASORU / ad
     islem = f"mkdir -p {ISARET_KLASORU} && touch {dosya}" if acik else f"rm -f {dosya}"
-    betik = f"{islem} && systemctl enable --now {UYUM_SERVISI}"
+    # servis ayar dosyalarını izlemez: değişikliği hemen uygulaması için USR1
+    betik = (f"{islem} && systemctl enable --now {UYUM_SERVISI} && "
+             f"systemctl kill --kill-whom=main --signal=USR1 {UYUM_SERVISI}")
     if ad != "tailscale-kapali":
         # servis şimdiye kadar kapalıysa Tailscale uyumu da kapalıydı: öyle kalsın
         betik = (f"systemctl is-active --quiet {UYUM_SERVISI} || "

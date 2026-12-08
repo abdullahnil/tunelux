@@ -17,14 +17,19 @@
 #    turned off for the CloudflareWARP interface only, while it exists. WARP still sends the
 #    queries to Cloudflare encrypted (DNS over HTTPS).
 #
-# 3) The local network while Windscribe is on (/etc/tunelux/windscribe-yerel): Windscribe's
-#    firewall blocks the printer, NAS and TV at home. Only the local networks the computer
-#    is on (the private subnets of its Ethernet and Wi-Fi interfaces) and multicast DNS
-#    (for finding printers) are allowed, on those interfaces only.
+# 3) The local network while a VPN is on (/etc/tunelux/yerel): the printer, NAS and TV on
+#    the network the computer is on (the private subnets of its Ethernet and Wi-Fi
+#    interfaces) stay reachable, whatever the VPN does:
+#    - routing: a route to each of them through its own interface, in a table of ours
+#      (7731), with a rule in front of every VPN's rules (WireGuard connections that route
+#      the same addresses, Tailscale subnet routes, …);
+#    - firewalls: allow rules in Windscribe's and Cloudflare WARP's firewall, for those
+#      networks and multicast DNS (for finding printers), on those interfaces only.
+#    Everything else still goes through the VPN.
 #
 # Windscribe and WARP rewrite their firewall on every connection, so the allow rules are
 # added again whenever they disappear. For the app, /run/tunelux/yerel.json says which
-# local networks there are and whether Windscribe's firewall lets them through.
+# local networks there are, where their traffic goes and which firewalls let it through.
 
 set -u
 ETIKET="tunelux-tailscale"
@@ -32,20 +37,27 @@ YEREL_ETIKET="tunelux-yerel"
 ISARETLER=/etc/tunelux
 TAILSCALE_KAPALI=$ISARETLER/tailscale-kapali
 WARP_DNS_ISARETI=$ISARETLER/warp-dns
-YEREL_ISARETI=$ISARETLER/windscribe-yerel
+YEREL_ISARETI=$ISARETLER/yerel
+ESKI_YEREL_ISARETI=$ISARETLER/windscribe-yerel   # 0.10.0'ın adı
+YEREL_TABLO=7731
 DURUM_DOSYASI=/run/tunelux/yerel.json
 
-kurali_one_al() {   # $1: -4|-6  $2: Tailscale ağı
-    local aile=$1 hedef=$2 bizim enaz yeni
-    bizim=$(ip "$aile" rule show | awk -v h="to $hedef lookup 52" 'index($0,h){sub(":","",$1); print $1; exit}')
-    enaz=$(ip "$aile" rule show | awk -v h="to $hedef lookup 52" '!index($0,h){sub(":","",$1); if ($1>0) print $1}' | sort -n | head -1)
+kurali_one_al() {   # $1: -4|-6  $2: hedef ağ  $3: tablo (varsayılan 52, Tailscale'in)
+    # "to hedef lookup tablo" kuralını bizimkiler dışındaki her kuralın önünde tutar
+    local aile=$1 hedef=$2 tablo=${3:-52} bizim enaz yeni
+    bizim=$(ip "$aile" rule show | awk -v h="to $hedef lookup $tablo" 'index($0,h){sub(":","",$1); print $1; exit}')
+    # Tunelux'un kendi kuralları (Tailscale ağları ve yerel ağ tablosu) hesaba katılmaz; Tailscale'in
+    # kendi "lookup 52" kuralı katılır: yerel ağ onun da önünde olmalı (alt ağ rotaları)
+    enaz=$(ip "$aile" rule show | awk -v h="to $hedef lookup $tablo" -v t="lookup $YEREL_TABLO" \
+        '!index($0,h) && !index($0,t) && !index($0,"to 100.64.0.0/10 lookup 52") &&
+         !index($0,"to fd7a:115c:a1e0::/48 lookup 52") {sub(":","",$1); if ($1>0) print $1}' | sort -n | head -1)
     enaz=${enaz:-5200}
     if [ -n "$bizim" ] && [ "$bizim" -lt "$enaz" ]; then
         return
     fi
-    [ -n "$bizim" ] && ip "$aile" rule del to "$hedef" lookup 52 priority "$bizim"
+    [ -n "$bizim" ] && ip "$aile" rule del to "$hedef" lookup "$tablo" priority "$bizim"
     yeni=$(( enaz > 1 ? enaz - 1 : 1 ))
-    ip "$aile" rule add to "$hedef" lookup 52 priority "$yeni"
+    ip "$aile" rule add to "$hedef" lookup "$tablo" priority "$yeni"
 }
 
 etiketli_kurallari_sil() {   # $1: tablo (ör. "inet windscribe")  $2: etiket
@@ -73,9 +85,19 @@ tailscale_kurallarini_kaldir() {
     etiketli_kurallari_sil "inet windscribe" "$ETIKET"
 }
 
+yerel_kurallarini_kaldir() {
+    local oncelik
+    while oncelik=$(ip -4 rule show | awk -v t="lookup $YEREL_TABLO" 'index($0,t){sub(":","",$1); print $1; exit}') && [ -n "$oncelik" ]; do
+        ip -4 rule del priority "$oncelik" || break
+    done
+    ip -4 route flush table "$YEREL_TABLO" 2>/dev/null || true
+    etiketli_kurallari_sil "inet windscribe" "$YEREL_ETIKET"
+    etiketli_kurallari_sil "inet cloudflare-warp" "$YEREL_ETIKET"
+}
+
 kurallari_kaldir() {
     tailscale_kurallarini_kaldir
-    etiketli_kurallari_sil "inet windscribe" "$YEREL_ETIKET"
+    yerel_kurallarini_kaldir
 }
 
 windscribe_izni() {
@@ -111,70 +133,116 @@ warp_dns() {
     resolvectl dnsovertls CloudflareWARP no 2>/dev/null || true
 }
 
-# Bilgisayarın bulunduğu yerel ağlar: Ethernet/Wi-Fi arayüzlerinin özel alt ağları ("ağ arayüz")
+# Bilgisayarın bulunduğu yerel ağlar: Ethernet/Wi-Fi arayüzlerinin özel alt ağları ("ağ arayüz kaynak")
 yerel_aglar() {
-    local ag dev
-    ip -4 -o route show table main proto kernel scope link 2>/dev/null | while read -r ag _ dev _; do
-        [ -e "/sys/class/net/$dev/device" ] || continue          # yalnızca gerçek kartlar
-        case "$ag" in
-            10.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*) echo "$ag $dev" ;;
-        esac
-    done | sort -u
+    ip -4 -o route show table main proto kernel scope link 2>/dev/null |
+        awk '{for (i = 1; i < NF; i++) if ($i == "src") s = $(i + 1); print $1, $3, s}' |
+        while read -r ag dev kaynak; do
+            [ -e "/sys/class/net/$dev/device" ] || continue          # yalnızca gerçek kartlar
+            case "$ag" in
+                10.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*) echo "$ag $dev $kaynak" ;;
+            esac
+        done | sort -u
 }
 
-# Windscribe'ın güvenlik duvarında yerel ağa izin (yalnızca işaret dosyası varsa)
-windscribe_yerel() {
-    nft list table inet windscribe >/dev/null 2>&1 || return 0
-    if [ ! -e "$YEREL_ISARETI" ]; then
-        nft list table inet windscribe | grep -q "$YEREL_ETIKET" && etiketli_kurallari_sil "inet windscribe" "$YEREL_ETIKET"
-        return 0
-    fi
-    local aglar imza mevcut ag dev
-    aglar=$(yerel_aglar)
-    imza=$(printf '%s' "$aglar" | tr '\n' ' ')
+# Bir güvenlik duvarı tablosuna yerel ağ izni (giriş/çıkış kancalı her zincire)
+guvenlik_duvari_yerel() {   # $1: tablo adı (windscribe | cloudflare-warp)  $2: ağlar  $3: imza
+    local tablo=$1 aglar=$2 imza=$3 zincir tanim yon ag dev _k
+    nft list table inet "$tablo" >/dev/null 2>&1 || return 0
     # kurallar zaten bu ağlar için yerindeyse dokunma (yorumda ağların listesi durur)
-    mevcut=$(nft list chain inet windscribe output 2>/dev/null | grep -c "$YEREL_ETIKET $imza" || true)
-    if [ -n "$aglar" ] && [ "$mevcut" -gt 0 ] && nft list chain inet windscribe input 2>/dev/null | grep -q "$YEREL_ETIKET $imza"; then
+    if [ "$(nft list table inet "$tablo" | grep -c "\"$YEREL_ETIKET $imza\"" || true)" -gt 0 ] &&
+       ! nft list table inet "$tablo" | grep "\"$YEREL_ETIKET " | grep -vq "\"$YEREL_ETIKET $imza\""; then
         return 0
     fi
-    etiketli_kurallari_sil "inet windscribe" "$YEREL_ETIKET"
-    [ -n "$aglar" ] || return 0
+    etiketli_kurallari_sil "inet $tablo" "$YEREL_ETIKET"
     local yorum="\"$YEREL_ETIKET $imza\""
-    while read -r ag dev; do
-        nft insert rule inet windscribe output oifname "\"$dev\"" ip daddr "$ag" accept comment "$yorum"
-        nft insert rule inet windscribe output oifname "\"$dev\"" ip daddr 224.0.0.251 accept comment "$yorum"
-        nft insert rule inet windscribe output oifname "\"$dev\"" ip6 daddr '{ fe80::/10, ff02::fb }' accept comment "$yorum"
-        nft insert rule inet windscribe input iifname "\"$dev\"" ip saddr "$ag" accept comment "$yorum"
-        nft insert rule inet windscribe input iifname "\"$dev\"" ip6 saddr fe80::/10 accept comment "$yorum"
+    for zincir in $(nft list table inet "$tablo" | awk '$1 == "chain" {print $2}'); do
+        tanim=$(nft list chain inet "$tablo" "$zincir" 2>/dev/null) || continue
+        case "$tanim" in
+            *"hook input"*) yon=giris ;;
+            *"hook output"*) yon=cikis ;;
+            *) continue ;;
+        esac
+        while read -r ag dev _k; do
+            [ -n "$ag" ] || continue
+            if [ $yon = cikis ]; then
+                nft insert rule inet "$tablo" "$zincir" oifname "\"$dev\"" ip daddr "$ag" accept comment "$yorum"
+                nft insert rule inet "$tablo" "$zincir" oifname "\"$dev\"" ip daddr 224.0.0.251 accept comment "$yorum"
+                nft insert rule inet "$tablo" "$zincir" oifname "\"$dev\"" ip6 daddr '{ fe80::/10, ff02::fb }' accept comment "$yorum"
+            else
+                nft insert rule inet "$tablo" "$zincir" iifname "\"$dev\"" ip saddr "$ag" accept comment "$yorum"
+                nft insert rule inet "$tablo" "$zincir" iifname "\"$dev\"" ip6 saddr fe80::/10 accept comment "$yorum"
+            fi
+        done <<EOF
+$aglar
+EOF
+    done
+}
+
+# Yerel ağı koru: yönlendirme (tablo 7731 + öndeki kural) ve güvenlik duvarları
+yerel_koru() {
+    [ -e "$ESKI_YEREL_ISARETI" ] && mv -f "$ESKI_YEREL_ISARETI" "$YEREL_ISARETI"
+    if [ ! -e "$YEREL_ISARETI" ]; then
+        ip -4 rule show | grep -q "lookup $YEREL_TABLO" && yerel_kurallarini_kaldir
+        nft list ruleset 2>/dev/null | grep -q "\"$YEREL_ETIKET" && yerel_kurallarini_kaldir
+        return 0
+    fi
+    local aglar imza ag dev kaynak beklenen
+    aglar=$(yerel_aglar)
+    imza=$(printf '%s' "$aglar" | awk '{printf "%s %s ", $1, $2}')
+    # yönlendirme tablomuz: her yerel ağa kendi arayüzünden
+    beklenen=$(printf '%s\n' "$aglar" | awk 'NF {print $1 " dev " $2 " scope link src " $3}' | sort)
+    if [ "$(ip -4 route show table "$YEREL_TABLO" 2>/dev/null | sed 's/ *$//' | sort)" != "$beklenen" ]; then
+        ip -4 route flush table "$YEREL_TABLO" 2>/dev/null || true
+        while read -r ag dev kaynak; do
+            [ -n "$ag" ] && ip -4 route add "$ag" dev "$dev" scope link src "$kaynak" table "$YEREL_TABLO"
+        done <<EOF
+$aglar
+EOF
+    fi
+    # artık olmayan ağların kuralları gitsin, olanlarınki öne alınsın
+    ip -4 rule show | awk -v t="lookup $YEREL_TABLO" 'index($0,t){for (i = 1; i < NF; i++) if ($i == "to") print $(i + 1)}' |
+        while read -r ag; do
+            printf '%s\n' "$aglar" | awk '{print $1}' | grep -qx "$ag" || ip -4 rule del to "$ag" lookup "$YEREL_TABLO"
+        done
+    while read -r ag dev kaynak; do
+        [ -n "$ag" ] && kurali_one_al -4 "$ag" "$YEREL_TABLO"
     done <<EOF
 $aglar
 EOF
+    guvenlik_duvari_yerel windscribe "$aglar" "$imza"
+    guvenlik_duvari_yerel cloudflare-warp "$aglar" "$imza"
 }
 
-# Uygulama için: yerel ağlar ve Windscribe'ın güvenlik duvarı onları geçiriyor mu
-durumu_yaz() {
-    local aglar json tablo=false gecer=true ag
-    aglar=$(yerel_aglar | awk '{print $1}')
-    if nft list table inet windscribe >/dev/null 2>&1; then
-        tablo=true
-        gecer=false
-        local cikis
-        cikis=$(nft list chain inet windscribe output 2>/dev/null)
-        # Tunelux'un izni ya da Windscribe'ın kendi "Allow LAN traffic" kuralı (tünele gitmeyen
-        # bir özel ağ için accept)
-        if printf '%s\n' "$cikis" | grep -q "$YEREL_ETIKET" ||
-           printf '%s\n' "$cikis" | grep -v 'oifname "utun' |
-               grep -qE 'ip daddr (192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.)[0-9./]* accept'; then
-            gecer=true
-        fi
+# Uygulama için: yerel ağlar, koruma açık mı, güvenlik duvarları onları geçiriyor mu
+guvenlik_duvari_durumu() {   # $1: tablo → {"var": .., "gecer": ..}
+    local tablo=$1 metin
+    metin=$(nft list table inet "$tablo" 2>/dev/null) || { printf '{"var": false, "gecer": true}'; return; }
+    # tablo durabilir ama engelleyen bir zincir olmayabilir (ör. Windscribe bağlı değilken)
+    case "$metin" in
+        *"hook output"*"policy drop"*|*"hook input"*"policy drop"*) ;;
+        *) printf '{"var": false, "gecer": true}'; return ;;
+    esac
+    # Tunelux'un izni ya da VPN'in kendi kuralı (tünele gitmeyen bir özel ağ için accept)
+    if printf '%s\n' "$metin" | grep -q "\"$YEREL_ETIKET" ||
+       printf '%s\n' "$metin" | grep -vE 'oifname "(utun|CloudflareWARP)' |
+           grep -qE 'ip daddr (192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.)[0-9./]* accept'; then
+        printf '{"var": true, "gecer": true}'
+    else
+        printf '{"var": true, "gecer": false}'
     fi
+}
+
+durumu_yaz() {
+    local aglar json ag ilk=1 koruma=false
+    aglar=$(yerel_aglar | awk '{print $1}')
+    [ -e "$YEREL_ISARETI" ] && koruma=true
     json="{\"aglar\": ["
-    local ilk=1
     for ag in $aglar; do
         [ $ilk = 1 ] || json="$json, "
         json="$json\"$ag\""; ilk=0
     done
-    json="$json], \"windscribe_guvenlik_duvari\": $tablo, \"windscribe_yerel\": $gecer}"
+    json="$json], \"koruma\": $koruma, \"guvenlik_duvarlari\": {\"windscribe\": $(guvenlik_duvari_durumu windscribe), \"cloudflare-warp\": $(guvenlik_duvari_durumu cloudflare-warp)}}"
     mkdir -p "${DURUM_DOSYASI%/*}"
     chmod 755 "${DURUM_DOSYASI%/*}"
     [ "$(cat "$DURUM_DOSYASI" 2>/dev/null)" = "$json" ] && return 0
@@ -183,7 +251,7 @@ durumu_yaz() {
 
 uygula() {
     warp_dns
-    windscribe_yerel
+    yerel_koru
     durumu_yaz
     if [ -e "$TAILSCALE_KAPALI" ]; then
         tailscale_kurallarini_kaldir
@@ -202,11 +270,27 @@ if [ "${1:-}" = "--kaldir" ]; then
     exit 0
 fi
 
+# Bir şey değişene kadar uyu: güvenlik duvarı kuralları (Windscribe ve WARP bağlanırken
+# kendilerininkini yükler), ağ arayüzleri (WARP'ın tüneli), rotalar ve yönlendirme kuralları
+# (VPN'ler, yerel ağ değişince). Hiçbir şey olmazsa en geç 2 dakikada bir bakılır. Arada
+# hiçbir komut çalışmaz; iki izleme süreci olay gelene kadar uyur.
+# Tunelux bir ayarı (/etc/tunelux) değiştirince USR1 gönderir: beklemeyi hemen bırak. Bash,
+# yakalanan bir sinyalden sonra read'e devam eder; izleyicileri kapatınca boru kapanır, read döner.
+IZLEYICI=""
+trap '[ -n "$IZLEYICI" ] && pkill -P "$IZLEYICI" 2>/dev/null' USR1
+
+degisiklik_bekle() {
+    exec 3< <(nft monitor rules 2>/dev/null & ip -o monitor link route rule 2>/dev/null & wait)
+    IZLEYICI=$!
+    read -r -t 120 -u 3 _ || true
+    pkill -P "$IZLEYICI" 2>/dev/null
+    IZLEYICI=""
+    exec 3<&-
+    # bir VPN bağlanırken onlarca olay art arda gelir: bitmelerini bekleyip tek turda ele al
+    sleep 1 || true
+}
+
 while true; do
     uygula
-    # a firewall change (WARP and Windscribe load theirs while connecting) wakes us up at
-    # once; otherwise look again after 5 s (2 s while WARP's DNS setting is on)
-    bekle=5
-    [ -e "$WARP_DNS_ISARETI" ] && bekle=2
-    timeout "$bekle" nft monitor rules 2>/dev/null | grep -m1 -q . || true
+    degisiklik_bekle
 done

@@ -1,28 +1,45 @@
-"""Is the local network (printer, NAS, TV) reachable while a VPN is on?
+"""The local network (printer, NAS, TV) while a VPN is on.
 
-Cheap checks only, no probing of devices:
+Two things can cut it off, whatever the VPN:
 
-- Windscribe: its firewall blocks the local network unless it is allowed. The root helper
-  (tunelux-tailscale-uyum) writes /run/tunelux/yerel.json with the local networks and
-  whether Windscribe's firewall lets them through (Tunelux's permission or Windscribe's own
-  "Allow LAN traffic").
-- Cloudflare WARP: its split tunnel leaves private ranges out of the tunnel by default;
-  checked against `warp-cli settings list`.
-- WireGuard: the local network's route must not go into the tunnel (`ip route get`).
+- routing: its traffic goes into a tunnel instead of out of the Ethernet/Wi-Fi card
+  (a WireGuard connection that routes the same addresses, a Tailscale subnet route, a WARP
+  split tunnel without the private ranges, …);
+- a firewall: Windscribe's kill switch, Cloudflare WARP's firewall.
+
+"Keep the local network" (/etc/tunelux/yerel) has the root helper (tunelux-tailscale-uyum)
+fix both: a route to each local network through its own card in a table of its own (7731),
+with a rule in front of every VPN's rules, and allow rules in those firewalls.
+
+The checks here are cheap: one `ip route get` per local network and the helper's state
+file /run/tunelux/yerel.json. Nothing is sent to the devices.
 """
 
 import ipaddress
 import json
 import re
 import subprocess
-import time
 from pathlib import Path
 
-from . import warp
+from . import ortak
 from .ortak import KomutHatasi, calistir
 
 DURUM_DOSYASI = Path("/run/tunelux/yerel.json")
-_warp_onbellek: list = []   # [zaman, [ağlar]]
+ISARET = "yerel"
+ESKI_ISARET = "windscribe-yerel"   # 0.10.0
+# arayüz adının başı → onu kullanan (kayit.py yuvası ya da Tailscale)
+SAHIPLER = (("utun", "ws"), ("CloudflareWARP", "cf"), ("tailscale", "ts"))
+GUVENLIK_DUVARLARI = {"ws": "windscribe", "cf": "cloudflare-warp"}
+
+
+def koruma_acik() -> bool:
+    return ortak.isaret_var(ISARET) or ortak.isaret_var(ESKI_ISARET)
+
+
+def koruma_ayarla(acik: bool) -> None:
+    ortak.isaret_ayarla(ISARET, acik)
+    if not acik and ortak.isaret_var(ESKI_ISARET):
+        ortak.isaret_ayarla(ESKI_ISARET, False)
 
 
 def servis_durumu() -> dict:
@@ -53,56 +70,57 @@ def yerel_aglar(d: dict | None = None) -> list[str]:
     return aglar
 
 
-def _warp_istisnalari() -> list:
-    simdi = time.monotonic()
-    if _warp_onbellek and simdi - _warp_onbellek[0] < 60:
-        return _warp_onbellek[1]
-    aglar = []
-    try:
-        cikti = calistir(["warp-cli", "--no-ansi", "settings", "list"], 8)
-        bolum = cikti.split("Exclude mode", 1)[1] if "Exclude mode" in cikti else ""
-        for s in re.findall(r"^\s+([0-9a-f:.]+/\d+)\s*$", bolum, re.M):
-            try:
-                aglar.append(ipaddress.ip_network(s, strict=False))
-            except ValueError:
-                pass
-    except KomutHatasi:
-        pass
-    _warp_onbellek[:] = [simdi, aglar]
-    return aglar
-
-
-def _wg_gecer(ag: str, wg_cihazlar: set[str]) -> bool:
-    ilk = str(next(ipaddress.ip_network(ag).hosts(), ipaddress.ip_network(ag).network_address))
+def cikis_arayuzu(ag: str) -> str:
+    """Yerel ağdaki bir adrese giden trafik hangi arayüzden çıkıyor."""
+    agi = ipaddress.ip_network(ag)
+    ilk = str(next(agi.hosts(), agi.network_address))
     try:
         cikti = subprocess.run(["ip", "-4", "route", "get", ilk], capture_output=True, text=True, timeout=5).stdout
     except (OSError, subprocess.TimeoutExpired):
-        return True
+        return ""
     m = re.search(r"\bdev (\S+)", cikti)
-    return not (m and m.group(1) in wg_cihazlar)
+    return m.group(1) if m else ""
+
+
+def _sahip(arayuz: str, wg_cihazlari: set[str]) -> str:
+    if arayuz in wg_cihazlari:
+        return "wg"
+    for bas, kimlik in SAHIPLER:
+        if arayuz.startswith(bas):
+            return kimlik
+    return arayuz
 
 
 def durum(ws: dict | None, wg: list[dict], wp: dict | None) -> dict:
-    """{"aglar": [...], "vpn": {kimlik: True | False | None}} — yalnızca açık VPN'ler için.
+    """{"aglar", "koruma", "vpn": {kimlik: bool} (açık VPN'ler), "engelleyenler": [kimlik|arayüz]}
 
-    True: yerel ağ erişilebilir, False: engelli, None: bilinmiyor."""
+    vpn[kimlik] False: o VPN yerel ağı kesiyor (yönlendirme ya da güvenlik duvarı)."""
     d = servis_durumu()
     aglar = yerel_aglar(d)
-    sonuc = {}
+    acik = set()
     if ws and ws.get("durum") in ("bagli", "baglaniyor"):
-        if not d:
-            sonuc["ws"] = None if ws.get("firewall") == "On" else True
-        else:
-            sonuc["ws"] = (not d.get("windscribe_guvenlik_duvari")) or bool(d.get("windscribe_yerel"))
+        acik.add("ws")
     acik_wg = [b for b in wg if b.get("aktif")]
     if acik_wg:
-        cihazlar = {b.get("cihaz") or b["ad"] for b in acik_wg}
-        sonuc["wg"] = all(_wg_gecer(a, cihazlar) for a in aglar) if aglar else None
-    if wp and wp.get("hazir") and wp["durum"] in ("bagli", "baglaniyor"):
-        if wp.get("mod") not in warp.TUNEL_KIPLERI:
-            sonuc["cf"] = True   # yalnızca DNS ya da vekil: trafik tünele gitmiyor
-        else:
-            istisnalar = _warp_istisnalari()
-            sonuc["cf"] = (all(any(ipaddress.ip_network(a).subnet_of(i) for i in istisnalar
-                                   if i.version == 4) for a in aglar) if aglar and istisnalar else None)
-    return {"aglar": aglar, "vpn": sonuc}
+        acik.add("wg")
+    if wp and wp.get("hazir") and wp.get("durum") in ("bagli", "baglaniyor"):
+        acik.add("cf")
+    engelleyen = set()
+    wg_cihazlari = {b.get("cihaz") or b["ad"] for b in acik_wg}
+    for ag in aglar:
+        arayuz = cikis_arayuzu(ag)
+        if arayuz and not Path(f"/sys/class/net/{arayuz}/device").exists():
+            engelleyen.add(_sahip(arayuz, wg_cihazlari))     # trafik bir tünele gidiyor
+    duvarlar = d.get("guvenlik_duvarlari") or {}
+    for kimlik, tablo in GUVENLIK_DUVARLARI.items():
+        if kimlik not in acik:
+            continue
+        bilgi = duvarlar.get(tablo)
+        if bilgi is None:      # yardımcı servis çalışmıyor: Windscribe'ın duvarı kesin engeller
+            if kimlik == "ws" and (ws or {}).get("firewall") == "On":
+                engelleyen.add("ws")
+        elif bilgi.get("var") and not bilgi.get("gecer"):
+            engelleyen.add(kimlik)
+    return {"aglar": aglar, "koruma": bool(d.get("koruma")) if d else koruma_acik(),
+            "vpn": {k: k not in engelleyen for k in acik},
+            "engelleyenler": sorted(engelleyen)}

@@ -197,19 +197,26 @@ with Cloudflare's signing key) so WARP is updated with your system.
 
 ### Local network (printer, NAS, TV)
 
-When a VPN is on, a line under the status says whether the local network is still reachable:
+Two things can cut off the printer, NAS or TV on the network you are on while a VPN is on:
+its traffic going into a tunnel (a WireGuard connection that routes the same addresses, a
+Tailscale subnet route, a WARP split tunnel without the private ranges) or a VPN's firewall
+(Windscribe's kill switch, WARP's firewall).
 
-- **Windscribe** blocks it with its firewall. *Allow the local network* in the Windscribe row (or
-  the *Allow* button next to the warning) has the helper service add allow rules to that
-  firewall, only for the private networks your Ethernet and Wi-Fi are on and for multicast DNS
-  (so printers are found), and only on those interfaces; everything else still goes through
-  Windscribe. Windscribe's own *Allow LAN traffic* does the same.
-- **Cloudflare WARP** leaves private ranges out of its tunnel by default; Tunelux checks that
-  your network is among them.
-- **WireGuard** connections from NetworkManager keep local routes in front of the tunnel.
+A line under the status says whether the local network is reachable, and if not, which VPN
+cuts it off. It checks where the traffic to the local network goes (`ip route get`) and the
+firewalls; nothing is sent to the devices.
 
-This is about the network you are on. To reach the printer at home from elsewhere, use your
-own WireGuard server at home or a Tailscale subnet router.
+**Keep the local network while a VPN is on** (one switch for every VPN, or *Allow* next to the
+warning) has the helper service:
+
+- add a route to each local network through its own Ethernet/Wi-Fi card, in a table of its own
+  (7731), with a rule in front of every VPN's rules;
+- add allow rules to Windscribe's and WARP's firewalls for those networks and multicast DNS (so
+  printers are found), on those interfaces only.
+
+Everything else still goes through the VPN. If a remote network uses the same addresses (two
+192.168.1.x networks, common with home routers), the local one wins. To reach the printer at
+home from elsewhere, use your own WireGuard server at home or a Tailscale subnet router.
 
 ### WireGuard and DNS
 
@@ -276,7 +283,13 @@ interface except its own. The `tunelux-tailscale-uyum` service:
   rewritten.
 
 Table 52 only contains routes to your actual Tailscale devices, so nothing else bypasses the VPN.
-Stop it with `sudo systemctl disable --now tunelux-tailscale-uyum`; its rules are removed when it stops.
+
+The same helper also does WARP's DNS and *Keep the local network*; each job has its own file in
+`/etc/tunelux` (`tailscale-kapali`, `warp-dns`, `yerel`), so turning Tailscale compatibility off
+only removes the Tailscale rules. It runs nothing on a timer: it sleeps until a firewall rule, a
+network interface, a route or a routing rule changes (`nft monitor`, `ip monitor`), or until
+Tunelux changes a setting, and checks once every 2 minutes at most otherwise. Stop it with
+`sudo systemctl disable --now tunelux-tailscale-uyum`; its rules are removed when it stops.
 
 > Keep your own WireGuard server's address range outside `100.64.0.0/10` (use `10.x.x.x` or
 > `192.168.x.x`), or it will overlap with Tailscale.

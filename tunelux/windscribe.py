@@ -155,17 +155,3 @@ def kurulabilir() -> bool:
 def kur() -> None:
     """Resmi Windscribe uygulamasını indirir, SHA-256'sını denetler ve kurar (parola istenir)."""
     ortak.kurulum_betigi("windscribe")
-
-
-# ---------- yerel ağ (yazıcı, NAS, TV) Windscribe açıkken ----------
-# windscribe-cli bu ayarı sunmaz; yardımcı servis Windscribe'ın güvenlik duvarına yalnızca
-# bilgisayarın bulunduğu yerel ağlar için izin ekler (/etc/tunelux/windscribe-yerel).
-YEREL_ISARETI = "windscribe-yerel"
-
-
-def yerel_izin_acik() -> bool:
-    return ortak.isaret_var(YEREL_ISARETI)
-
-
-def yerel_izin_ayarla(acik: bool) -> None:
-    ortak.isaret_ayarla(YEREL_ISARETI, acik)

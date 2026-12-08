@@ -68,6 +68,17 @@ systemctl daemon-reload >/dev/null 2>&1 || :
 /usr/share/plasma/plasmoids/io.github.abdullahnil.tunelux/
 
 %changelog
+* Wed Dec 09 2026 abdullahnil - 0.11.0-1
+- "Keep the local network while a VPN is on", one switch for every VPN instead of a
+  Windscribe-only one: a route to the local network through its own card, in front of every
+  VPN's rules (WireGuard connections routing the same addresses, Tailscale subnet routes),
+  and allow rules in Windscribe's and WARP's firewalls
+- The local network line checks where the traffic goes and the firewalls, so it names
+  whichever VPN cuts the local network off, Tailscale included
+- The helper service no longer checks every 2 to 5 seconds: it sleeps until a firewall rule,
+  interface, route or routing rule changes, or Tunelux changes a setting. Idle it uses no
+  CPU at all (before: up to 5 % of a core)
+
 * Wed Dec 09 2026 abdullahnil - 0.10.0-1
 - Local network (printer, NAS, TV) while a VPN is on: a line under the status says whether
   it is reachable with the VPN that is on, and for Windscribe, whose firewall blocks it, a
