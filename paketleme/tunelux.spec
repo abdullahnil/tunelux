@@ -75,6 +75,9 @@ systemctl daemon-reload >/dev/null 2>&1 || :
   so printers are found
 - The helper service always runs; turning "Keep Tailscale reachable" off now only removes
   the Tailscale rules, so WARP's DNS and the local network keep working
+- Update check: when GitHub's API refuses (60 requests an hour per IP, often used up on
+  shared VPN addresses such as Cloudflare WARP), the version is read from the releases page
+  redirect instead, so updates are still found and installed
 
 * Wed Dec 09 2026 abdullahnil - 0.9.0-1
 - KDE Plasma 6 widget (io.github.abdullahnil.tunelux): the same pill as on GNOME,

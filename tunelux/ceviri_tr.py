@@ -292,4 +292,7 @@ TR = {
         "ağa izin verir; Windscribe'ın kendi “Allow LAN traffic” ayarı da aynı işi görür. Parolan bir kez istenir.",
     "Local network blocked by {vpn} · printer, NAS, TV": "Yerel ağ {vpn} tarafından engelli · yazıcı, NAS, TV",
     "Local network reachable · {networks}": "Yerel ağ erişilebilir · {networks}",
+
+    # güncelleme
+    "Couldn't find the latest release on GitHub.": "GitHub'da son sürüm bulunamadı.",
 }

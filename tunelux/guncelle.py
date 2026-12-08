@@ -21,6 +21,7 @@ import subprocess
 import tempfile
 import time
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from . import ortak
@@ -43,7 +44,21 @@ def _istek(url: str, kabul: str = "application/vnd.github+json"):
 
 
 def son_surum() -> dict:
-    """Latest release: {"surum", "notlar", "sayfa", "paketler": {"rpm"|"deb"|"arch": {"ad","url","boyut"}}}."""
+    """Latest release: {"surum", "notlar", "sayfa", "paketler": {"rpm"|"deb"|"arch": {"ad","url","boyut"}}}.
+
+    Asks GitHub's API first (it has the release notes and file sizes). Without a login the API
+    allows 60 requests an hour per IP address, and VPNs such as Cloudflare WARP share one
+    address between many people, so it often answers 403 "rate limit exceeded". Then the
+    version is read from where github.com/…/releases/latest redirects to, which has no such
+    limit; the package names follow from the version (the release workflow names them).
+    """
+    try:
+        return _api_ile()
+    except (HTTPError, URLError, OSError, ValueError, KeyError):
+        return _yonlendirme_ile()
+
+
+def _api_ile() -> dict:
     with _istek(API) as yanit:
         veri = json.load(yanit)
     paketler = {}
@@ -56,6 +71,31 @@ def son_surum() -> dict:
         "notlar": veri.get("body") or "",
         "sayfa": veri.get("html_url", f"https://github.com/{DEPO}/releases"),
         "paketler": paketler,
+    }
+
+
+def paket_adlari(surum: str) -> dict:
+    """Sürüm iş akışının (.github/workflows/surum.yml) paketlere verdiği adlar."""
+    return {"rpm": f"tunelux-{surum}-1.noarch.rpm", "deb": f"tunelux_{surum}_all.deb",
+            "arch": f"tunelux-{surum}-1-any.pkg.tar.zst"}
+
+
+def _yonlendirme_ile() -> dict:
+    """github.com/<depo>/releases/latest → …/releases/tag/v1.2.3 (sorgu sınırı yok)."""
+    istek = Request(f"https://github.com/{DEPO}/releases/latest", method="HEAD",
+                    headers={"User-Agent": f"tunelux/{ortak.SURUM}"})
+    with urlopen(istek, timeout=30) as yanit:
+        adres = yanit.geturl()
+    m = re.search(r"/releases/tag/v?(\d+\.\d+\.\d+)$", adres)
+    if not m:
+        raise RuntimeError(_("Couldn't find the latest release on GitHub."))
+    surum = m.group(1)
+    taban = f"https://github.com/{DEPO}/releases/download/v{surum}/"
+    return {
+        "surum": surum,
+        "notlar": "",
+        "sayfa": f"https://github.com/{DEPO}/releases/tag/v{surum}",
+        "paketler": {t: {"ad": ad, "url": taban + ad, "boyut": 0} for t, ad in paket_adlari(surum).items()},
     }
 
 
