@@ -1,0 +1,135 @@
+# Builds the packages and publishes a release when a version tag (v1.2.3) is pushed.
+#
+#   1. checks that the tag matches SURUM in tunelux/ortak.py
+#   2. builds the .rpm and .deb in a Fedora container (paketleme/paketle.sh)
+#   3. builds the Arch package in an Arch container from the tag's source tarball
+#      (the same file the PKGBUILD downloads, so its checksum is the real one)
+#   4. publishes the release; the notes come from paketleme/notlar/<version>.md, or the
+#      version's entry in paketleme/tunelux.spec when there is no such file
+#   5. writes the tarball's checksum into paketleme/arch/PKGBUILD on main
+#
+# Run by hand (Actions → Release → Run workflow) it only builds the packages and keeps
+# them as an artifact: a dry run, nothing is published.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  surum:
+    runs-on: ubuntu-latest
+    outputs:
+      surum: ${{ steps.s.outputs.surum }}
+      yayin: ${{ steps.s.outputs.yayin }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: s
+        name: Version
+        run: |
+          surum=$(sed -n 's/^SURUM = "\(.*\)"$/\1/p' tunelux/ortak.py)
+          echo "surum=$surum" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            [ "$GITHUB_REF_NAME" = "v$surum" ] || { echo "::error::tag $GITHUB_REF_NAME but SURUM is $surum"; exit 1; }
+            echo "yayin=evet" >> "$GITHUB_OUTPUT"
+          else
+            echo "yayin=hayir" >> "$GITHUB_OUTPUT"
+          fi
+
+  rpm-deb:
+    needs: surum
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - run: dnf install -y -q rpm-build dpkg python3 findutils
+      - uses: actions/checkout@v4
+      - run: ./paketleme/paketle.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rpm-deb
+          path: |
+            dist/tunelux-${{ needs.surum.outputs.surum }}-1.noarch.rpm
+            dist/tunelux_${{ needs.surum.outputs.surum }}_all.deb
+          if-no-files-found: error
+
+  arch:
+    needs: surum
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm --needed base-devel git
+      - uses: actions/checkout@v4
+      - name: Source tarball
+        env:
+          SURUM: ${{ needs.surum.outputs.surum }}
+        run: |
+          mkdir /derle
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            curl -fsSL --retry 5 "https://github.com/$GITHUB_REPOSITORY/archive/refs/tags/v$SURUM.tar.gz" \
+              -o "/derle/tunelux-$SURUM.tar.gz"
+          else   # deneme: depodaki kodun arşivi, GitHub'ın etiket arşiviyle aynı biçimde
+            git config --global --add safe.directory "$PWD"
+            git archive --format=tar.gz --prefix="tunelux-$SURUM/" HEAD -o "/derle/tunelux-$SURUM.tar.gz"
+          fi
+          sha=$(sha256sum "/derle/tunelux-$SURUM.tar.gz" | cut -d' ' -f1)
+          sed -e "s/^pkgver=.*/pkgver=$SURUM/" -e "s/^sha256sums=('[0-9a-f]*')/sha256sums=('$sha')/" \
+            paketleme/arch/PKGBUILD > /derle/PKGBUILD
+          cp paketleme/arch/tunelux.install /derle/
+          echo "$sha" > /derle/sha256
+      - name: makepkg
+        run: |
+          useradd -m derleyici
+          chown -R derleyici /derle
+          su derleyici -c "cd /derle && makepkg -d --noconfirm"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arch
+          path: |
+            /derle/tunelux-${{ needs.surum.outputs.surum }}-1-any.pkg.tar.zst
+            /derle/PKGBUILD
+            /derle/sha256
+          if-no-files-found: error
+
+  yayinla:
+    needs: [surum, rpm-deb, arch]
+    if: needs.surum.outputs.yayin == 'evet'
+    runs-on: ubuntu-latest
+    env:
+      SURUM: ${{ needs.surum.outputs.surum }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          path: paketler
+      - name: Release notes
+        run: |
+          if [ -f "paketleme/notlar/$SURUM.md" ]; then
+            cp "paketleme/notlar/$SURUM.md" notlar.md
+          else   # spec'teki bu sürümün changelog girdisi
+            awk -v s="- $SURUM-1" 'index($0, s) {f=1; next} f && /^\* / {exit} f' paketleme/tunelux.spec \
+              | sed 's/^  /  /' > notlar.md
+          fi
+          printf '\n### Install\n| | |\n|---|---|\n| Fedora / RHEL | `sudo dnf install ./tunelux-%s-1.noarch.rpm` |\n| Debian / Ubuntu | `sudo apt install ./tunelux_%s_all.deb` |\n| Arch / Manjaro | `sudo pacman -U ./tunelux-%s-1-any.pkg.tar.zst` |\n\nTunelux offers this update by itself. On GNOME, log out and back in once so the top bar pill is updated.\n' \
+            "$SURUM" "$SURUM" "$SURUM" >> notlar.md
+          grep -q '### Install' "paketleme/notlar/$SURUM.md" 2>/dev/null && cp "paketleme/notlar/$SURUM.md" notlar.md || true
+          cat notlar.md
+      - name: Publish
+        run: |
+          gh release create "v$SURUM" --title "Tunelux $SURUM" --notes-file notlar.md \
+            paketler/rpm-deb/* "paketler/arch/tunelux-$SURUM-1-any.pkg.tar.zst"
+      - name: PKGBUILD checksum on main
+        run: |
+          cp paketler/arch/PKGBUILD paketleme/arch/PKGBUILD
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -am "PKGBUILD: checksum of the v$SURUM release tarball"
+            git push origin main
+          fi
