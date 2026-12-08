@@ -14,7 +14,7 @@
 <p align="center">
   <img src="docs/screenshots/window-dns.png" width="380" alt="Tunelux window: Windscribe, WireGuard connections with DNS choice, Tailscale">
   &nbsp;
-  <img src="docs/screenshots/top-bar-menu.png" width="420" alt="Top bar pill and its right-click menu">
+  <img src="docs/screenshots/top-bar-menu.png" width="363" alt="Top bar pill and its right-click menu">
 </p>
 
 ---
@@ -102,11 +102,11 @@ Running from source does not install the Tailscale service; build the packages w
 | ![Cloudflare WARP and its settings](docs/screenshots/window-warp.png) | ![A WireGuard connection with its DNS choice](docs/screenshots/window-dns.png) |
 | Cloudflare WARP and its settings | A WireGuard connection with its DNS choice |
 
-**Top bar looks** (Preferences → Top bar look): simple icons, text, or the single tunnel icon
+**Top bar looks** (Preferences → Top bar look): simple icons or text; a third look is a single tunnel icon that opens the menu
 
-<img src="docs/screenshots/top-bar-looks.png" width="400" alt="The three top bar looks">
+<img src="docs/screenshots/top-bar-looks.png" width="400" alt="The top bar pill with simple icons and with text">
 
-The screenshots use sample data (documentation IP ranges, example connection names).
+The window screenshots use sample data (documentation IP ranges, example connection names).
 
 ## Requirements
 

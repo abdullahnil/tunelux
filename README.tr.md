@@ -14,7 +14,7 @@
 <p align="center">
   <img src="docs/screenshots/window-tr.png" width="380" alt="Tunelux penceresi: Windscribe, DNS seçimli WireGuard bağlantıları, Tailscale">
   &nbsp;
-  <img src="docs/screenshots/top-bar-menu.png" width="420" alt="Üst çubuk kapsülü ve sağ tık menüsü">
+  <img src="docs/screenshots/top-bar-menu.png" width="363" alt="Üst çubuk kapsülü ve sağ tık menüsü">
 </p>
 
 ---
@@ -101,11 +101,11 @@ Kaynaktan çalıştırınca Tailscale servisi kurulmaz; bunun için `./paketleme
 | ![Cloudflare WARP ve ayarları](docs/screenshots/window-warp.png) | ![DNS seçimiyle bir WireGuard bağlantısı](docs/screenshots/window-tr.png) |
 | Cloudflare WARP ve ayarları | DNS seçimiyle bir WireGuard bağlantısı |
 
-**Üst çubuk görünümleri** (Tercihler → Üst çubuk görünümü): sade simgeler, yazı ya da tek tünel simgesi
+**Üst çubuk görünümleri** (Tercihler → Üst çubuk görünümü): sade simgeler ya da yazı; üçüncü görünüm, menüyü açan tek bir tünel simgesi
 
-<img src="docs/screenshots/top-bar-looks.png" width="400" alt="Üç üst çubuk görünümü">
+<img src="docs/screenshots/top-bar-looks.png" width="400" alt="Sade simgeli ve yazılı üst çubuk kapsülü">
 
-Ekran görüntülerinde örnek veriler var (belgeler için ayrılmış IP aralıkları, örnek bağlantı adları).
+Pencere görüntülerinde örnek veriler var (belgeler için ayrılmış IP aralıkları, örnek bağlantı adları).
 
 ## Gerekenler
 
