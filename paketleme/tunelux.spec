@@ -63,8 +63,18 @@ systemctl daemon-reload >/dev/null 2>&1 || :
 /usr/lib/systemd/user/tunelux-guncelleme.service
 /usr/lib/systemd/user/tunelux-guncelleme.timer
 /usr/share/gnome-shell/extensions/tunelux@abdullahnil.github.io/
+%dir /usr/share/plasma
+%dir /usr/share/plasma/plasmoids
+/usr/share/plasma/plasmoids/io.github.abdullahnil.tunelux/
 
 %changelog
+* Wed Dec 09 2026 abdullahnil - 0.9.0-1
+- KDE Plasma 6 widget (io.github.abdullahnil.tunelux): the same pill as on GNOME,
+  [ ⏻ ][ WS ][ WG ][ CF ] in your order and colours, and a popup with a switch for every
+  connection; no timers, it waits for network interface changes with ip monitor
+- tunelux status lists the VPN slots in your order (yuvalar), so widgets can draw them
+- Releases are built and published by GitHub Actions when a version tag is pushed
+
 * Tue Dec 08 2026 abdullahnil - 0.8.0-1
 - New main window: a big power button with the status on top (what is on, its location
   or mode), then one card with Windscribe, WireGuard and Cloudflare WARP as rows that

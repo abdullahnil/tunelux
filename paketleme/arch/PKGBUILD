@@ -9,6 +9,7 @@ license=('MIT')
 depends=('python' 'python-gobject' 'glib2' 'gtk4' 'libadwaita' 'hicolor-icon-theme' 'networkmanager' 'nftables' 'iproute2' 'polkit')
 optdepends=('libayatana-appindicator: top bar icon outside GNOME'
             'gnome-shell: top bar indicator extension'
+            'plasma-workspace: Tunelux widget for the KDE Plasma panel'
             'tailscale: Tailscale next to another VPN'
             'cloudflare-warp-bin: Cloudflare WARP (AUR)'
             'libnotify: notifications for the dash and command line shortcuts')

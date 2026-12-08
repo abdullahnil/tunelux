@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-SURUM = "0.8.0"
+SURUM = "0.9.0"
 UYGULAMA_KIMLIGI = "io.github.abdullahnil.Tunelux"
 UYUM_SERVISI = "tunelux-tailscale-uyum.service"
 EKLENTI = "tunelux@abdullahnil.github.io"   # GNOME Shell üst çubuk göstergesi
@@ -106,6 +106,23 @@ def eklenti_acik() -> bool:
         return bilgi.get("state") == 1.0   # 1 = ENABLED/ACTIVE
     except Exception:   # noqa: BLE001 — GNOME dışı masaüstleri
         return False
+
+
+PLASMA_BILESENI = "io.github.abdullahnil.tunelux"   # KDE Plasma paneli için bileşen (plasmoid/)
+
+
+def plasma_bileseni_acik() -> bool:
+    """Tunelux bileşeni bir Plasma paneline eklenmiş mi: o zaman tepsi simgesine gerek yok."""
+    dosya = _config / "plasma-org.kde.plasma.desktop-appletsrc"
+    try:
+        return f"plugin={PLASMA_BILESENI}" in dosya.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+
+
+def ust_cubuk_gostergesi_var() -> bool:
+    """GNOME eklentisi ya da Plasma bileşeni çalışıyor mu (tepsi simgesi kenara çekilir)."""
+    return eklenti_acik() or plasma_bileseni_acik()
 
 
 def var_mi(program: str) -> bool:

@@ -93,6 +93,20 @@ PYTHONPATH=. python3 -P -m tunelux
 Running from source does not install the Tailscale service; build the packages with
 `./paketleme/paketle.sh` for that.
 
+### Releasing
+
+Bump `SURUM` in `tunelux/ortak.py` (and `version-name` in the extension's `metadata.json`), add
+an entry to `paketleme/tunelux.spec`'s changelog and, if you like, release notes in
+`paketleme/notlar/<version>.md`, then push a tag:
+
+```sh
+git tag -a v1.2.3 -m "Tunelux 1.2.3" && git push origin v1.2.3
+```
+
+GitHub Actions (`.github/workflows/surum.yml`) builds the .rpm, .deb and Arch packages, publishes
+the release and writes the source tarball's checksum into the PKGBUILD. *Actions → Release → Run
+workflow* is a dry run that only builds the packages.
+
 ## Screenshots
 
 | | |
@@ -213,12 +227,19 @@ start a process every few seconds can make games stutter; this one does not.
 The icons in the pill are simple generic symbols (wind, shield), not the Windscribe or WireGuard
 logos, which are trademarks of their owners.
 
-### Other desktops (KDE Plasma …)
+### KDE Plasma and other desktops
 
-Everything Tunelux does lives in the `tunelux` Python package and its command line; the GNOME
-extension is only a thin front end that calls `tunelux status`, `tunelux windscribe toggle`,
-`tunelux wg toggle` and `tunelux on/off`. On KDE Plasma and other desktops the window and the
-tray icon (StatusNotifierItem) work as they are; a native Plasma widget could call the same commands.
+On **KDE Plasma 6** the package also installs a panel widget: right-click the panel → *Add
+Widgets…* → **Tunelux**. It is the same pill as on GNOME, **[ ⏻ ][ WS ][ WG ][ CF ]** in your
+order, colours and look, with a popup (▾) that has a switch for every connection. Once the widget
+is on a panel, Tunelux's tray icon steps aside.
+
+Like the GNOME extension, the widget runs nothing on a timer: a tiny `ip monitor link` sleeps
+until the kernel reports a network interface change, and only then (or when the popup opens, or
+after a click) does it run `tunelux status` once. Everything it shows comes from that command,
+which lists the VPN slots in your order (`yuvalar`), so new VPNs need no widget changes.
+
+On other desktops the window and the tray icon (StatusNotifierItem) work as they are.
 
 ### Other VPN apps
 

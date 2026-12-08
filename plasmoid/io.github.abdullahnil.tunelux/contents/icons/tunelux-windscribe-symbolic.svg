@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <!-- Windscribe (generic, not the brand logo): three gusts of wind, filled shapes only -->
+  <g fill="#222222">
+    <rect x="1.2" y="3.8" width="9" height="1.6" rx="0.8"/>
+    <path d="M10.00 5.40A2.80 2.80 0 1 0 7.37 3.56L8.87 3.01A1.20 1.20 0 1 1 10.00 3.80Z"/>
+    <rect x="1.2" y="7.2" width="11" height="1.6" rx="0.8"/>
+    <path d="M12.00 7.20A2.80 2.80 0 1 1 9.37 9.04L10.87 9.59A1.20 1.20 0 1 0 12.00 8.80Z"/>
+    <rect x="1.2" y="10.6" width="6" height="1.6" rx="0.8"/>
+    <path d="M7.00 10.60A2.40 2.40 0 1 1 4.74 12.18L6.25 12.73A0.80 0.80 0 1 0 7.00 12.20Z"/>
+  </g>
+</svg>

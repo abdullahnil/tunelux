@@ -212,12 +212,19 @@ Birkaç saniyede bir komut çalıştıran eklentiler oyunlarda takılmaya yol a�
 Kapsüldeki simgeler sade, genel simgelerdir (rüzgâr, kalkan); sahiplerinin tescilli markası olan
 Windscribe ve WireGuard logoları değildir.
 
-### Diğer masaüstleri (KDE Plasma …)
+### KDE Plasma ve diğer masaüstleri
 
-Tunelux'un yaptığı her şey `tunelux` Python paketinde ve komut satırında; GNOME eklentisi yalnızca
-`tunelux status`, `tunelux windscribe toggle`, `tunelux wg toggle` ve `tunelux on/off` komutlarını
-çağıran ince bir arayüz. KDE Plasma ve diğer masaüstlerinde pencere ve tepsi simgesi
-(StatusNotifierItem) olduğu gibi çalışır; aynı komutları çağıran yerel bir Plasma widget'ı da yazılabilir.
+**KDE Plasma 6**'da paket bir panel bileşeni de kurar: panele sağ tıkla → *Bileşen Ekle…* →
+**Tunelux**. GNOME'daki kapsülün aynısıdır: **[ ⏻ ][ WS ][ WG ][ CF ]** senin sıran, renklerin ve
+görünümünle; ▾ ile açılan pencerede her bağlantı için bir aç/kapa düğmesi vardır. Bileşen panele
+eklenince Tunelux'un tepsi simgesi kenara çekilir.
+
+GNOME eklentisi gibi bileşen de zamanlayıcıyla hiçbir şey çalıştırmaz: küçük bir `ip monitor link`
+çekirdek bir ağ arayüzü değişikliği bildirene kadar uyur; yalnızca o zaman (ya da pencere açılınca,
+bir düğmeye basılınca) `tunelux status` bir kez çalışır. Gösterdiği her şey bu komuttan gelir; komut
+VPN yuvalarını senin sıranla verir (`yuvalar`), bu yüzden yeni VPN'ler için bileşeni değiştirmek gerekmez.
+
+Diğer masaüstlerinde pencere ve tepsi simgesi (StatusNotifierItem) olduğu gibi çalışır.
 
 ### Diğer VPN uygulamaları
 

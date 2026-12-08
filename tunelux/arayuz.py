@@ -1284,7 +1284,7 @@ class Uygulama(Adw.Application):
 
 
 def tepsiyi_baslat():
-    if ortak.ayar_oku().get("tepsi", True) and not ortak.eklenti_acik():
+    if ortak.ayar_oku().get("tepsi", True) and not ortak.ust_cubuk_gostergesi_var():
         subprocess.Popen([sys.executable, "-P", "-m", "tunelux", "tray"], start_new_session=True,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 

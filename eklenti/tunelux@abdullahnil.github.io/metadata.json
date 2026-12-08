@@ -4,5 +4,5 @@
   "description": "Top bar switches for Tunelux: Windscribe, Cloudflare WARP and WireGuard on/off, warning when another VPN is on. Needs the Tunelux app.",
   "shell-version": ["46", "47", "48", "49", "50"],
   "url": "https://github.com/abdullahnil/tunelux",
-  "version-name": "0.8.0"
+  "version-name": "0.9.0"
 }

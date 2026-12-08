@@ -4,7 +4,7 @@ With the "one VPN at a time" setting (default), turning one VPN on first turns t
 others off: two tunnels that both want all traffic would fight over the routes.
 """
 
-from . import algila, ortak, warp, windscribe, wireguard
+from . import algila, kayit, ortak, warp, windscribe, wireguard
 from .ortak import KomutHatasi
 
 
@@ -189,4 +189,36 @@ def ozet(windscribe_sor: bool = True) -> dict:
     sonuc["disari"] = dis_vpnler(wg)
     from . import guncelle
     sonuc["guncelleme"] = guncelle.bekleyen_surum()
+    sonuc["yuvalar"] = yuvalar(sonuc)
+    sonuc["panel_sayi"] = kayit.panel_sayisi()
+    sonuc["panel_gorunum"] = ortak.ayar_oku().get("panel_gorunum", "simge")
+    from .ceviri import etkin_dil
+    sonuc["dil"] = etkin_dil()   # Tercihler → Dil (ya da sistem dili); bileşenler de bunu kullanır
+    return sonuc
+
+
+# her yuvanın aç/kapat komutu (tunelux …) — üst çubuk bileşenleri bunu çalıştırır
+_KOMUTLAR = {"ws": ["windscribe", "toggle"], "wg": ["wg", "toggle"], "cf": ["warp", "toggle"]}
+
+
+def yuvalar(o: dict) -> list[dict]:
+    """Kullanıcının sırasıyla yuvalar; KDE Plasma bileşeni bunları olduğu gibi çizer.
+
+    [{"kimlik", "rozet", "ad", "renk", "var" (kurulu/ayarlı), "acik", "ayrinti", "komut"}]
+    """
+    ws, wp = o.get("windscribe"), o.get("warp")
+    wg_acik = [b["ad"] for b in o["wireguard"] if b["aktif"]]
+    durum = {
+        "ws": (o["windscribe_kurulu"],
+               (ws["durum"] in ("bagli", "baglaniyor")) if ws else o["windscribe_tunel"],
+               (ws or {}).get("konum", "")),
+        "wg": (bool(o["wireguard"]), bool(wg_acik), ", ".join(wg_acik)),
+        "cf": (bool(wp and wp.get("hazir")), bool(wp and wp.get("hazir") and wp["durum"] in warp.ACIK_DURUMLAR), ""),
+    }
+    sonuc = []
+    for kimlik in kayit.sira():
+        y = kayit.yuva(kimlik)
+        var, acik, ayrinti = durum.get(kimlik, (False, False, ""))
+        sonuc.append({"kimlik": kimlik, "rozet": y.rozet, "ad": y.ad, "renk": y.renk, "var": var,
+                      "acik": acik, "ayrinti": ayrinti, "komut": _KOMUTLAR[kimlik]})
     return sonuc
