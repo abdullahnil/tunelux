@@ -198,7 +198,13 @@ yardımcı servise şunları yaptırır:
 - her yerel ağa kendi Ethernet/Wi-Fi kartından giden bir rota, kendine ait bir tabloda (7731),
   her VPN'in kurallarının önünde bir kuralla;
 - Windscribe'ın ve WARP'ın güvenlik duvarına o ağlar ve yazıcıların bulunması için çok noktaya
-  DNS (mDNS) için, yalnızca o arayüzlerde izin kuralları.
+  DNS (mDNS) için, yalnızca o arayüzlerde izin kuralları. Gelen trafikte yalnızca bilgisayarının
+  başlattığı bağlantıların yanıtları (ve mDNS) içeri alınır; aynı ağdaki başkaları (kafe Wi-Fi'si)
+  bilgisayarına bağlantı açamaz.
+
+Yalnızca tamamen 10.0.0.0/8, 172.16.0.0/12 ya da 192.168.0.0/16 içinde kalan ağlar yerel sayılır;
+böylece tuhaf, geniş bir alt ağ veren bir ağ genel adresleri VPN'in dışına çıkaramaz. Güvenmediğin
+ağlarda bu anahtarı kapalı tut.
 
 Geri kalan her şey yine VPN'den gider. Uzaktaki bir ağ aynı adresleri kullanıyorsa (ev
 modemlerinde yaygın: iki 192.168.1.x ağı) yerel ağ kazanır. Evdeki yazıcıya dışarıdan ulaşmak

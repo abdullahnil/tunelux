@@ -133,15 +133,36 @@ warp_dns() {
     resolvectl dnsovertls CloudflareWARP no 2>/dev/null || true
 }
 
+# Ağ tamamen bir özel aralığın (RFC 1918) içinde mi: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16.
+# Yalnızca adresin başına bakmak yetmez: kötü niyetli bir DHCP sunucusu "10.0.0.0/7" gibi bir ağ
+# verirse 11.x genel adresleri de "yerel" sayılıp VPN'in dışına çıkardı.
+ozel_ag_mi() {   # $1: a.b.c.d/n (ağ adresi)
+    local adres=${1%/*} uzunluk=${1#*/} a b
+    case "$uzunluk" in ''|*[!0-9]*) return 1 ;; esac
+    IFS=. read -r a b _ <<EOF
+$adres
+EOF
+    case "$a" in ''|*[!0-9]*) return 1 ;; esac
+    case "$b" in ''|*[!0-9]*) return 1 ;; esac
+    [ "$uzunluk" -le 32 ] || return 1
+    if [ "$a" -eq 10 ]; then
+        [ "$uzunluk" -ge 8 ]
+    elif [ "$a" -eq 172 ] && [ "$b" -ge 16 ] && [ "$b" -le 31 ]; then
+        [ "$uzunluk" -ge 12 ]
+    elif [ "$a" -eq 192 ] && [ "$b" -eq 168 ]; then
+        [ "$uzunluk" -ge 16 ]
+    else
+        return 1
+    fi
+}
+
 # Bilgisayarın bulunduğu yerel ağlar: Ethernet/Wi-Fi arayüzlerinin özel alt ağları ("ağ arayüz kaynak")
 yerel_aglar() {
     ip -4 -o route show table main proto kernel scope link 2>/dev/null |
         awk '{for (i = 1; i < NF; i++) if ($i == "src") s = $(i + 1); print $1, $3, s}' |
         while read -r ag dev kaynak; do
             [ -e "/sys/class/net/$dev/device" ] || continue          # yalnızca gerçek kartlar
-            case "$ag" in
-                10.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*) echo "$ag $dev $kaynak" ;;
-            esac
+            ozel_ag_mi "$ag" && echo "$ag $dev $kaynak"
         done | sort -u
 }
 
@@ -170,8 +191,12 @@ guvenlik_duvari_yerel() {   # $1: tablo adı (windscribe | cloudflare-warp)  $2:
                 nft insert rule inet "$tablo" "$zincir" oifname "\"$dev\"" ip daddr 224.0.0.251 accept comment "$yorum"
                 nft insert rule inet "$tablo" "$zincir" oifname "\"$dev\"" ip6 daddr '{ fe80::/10, ff02::fb }' accept comment "$yorum"
             else
-                nft insert rule inet "$tablo" "$zincir" iifname "\"$dev\"" ip saddr "$ag" accept comment "$yorum"
-                nft insert rule inet "$tablo" "$zincir" iifname "\"$dev\"" ip6 saddr fe80::/10 accept comment "$yorum"
+                # gelen: yalnızca bizim başlattığımız bağlantıların yanıtları ve yazıcı bulma (mDNS);
+                # aynı ağdaki başkaları (kafe, otel Wi-Fi'si) bilgisayara bağlantı başlatamaz
+                nft insert rule inet "$tablo" "$zincir" iifname "\"$dev\"" ip saddr "$ag" ct state established,related accept comment "$yorum"
+                nft insert rule inet "$tablo" "$zincir" iifname "\"$dev\"" ip saddr "$ag" udp dport 5353 accept comment "$yorum"
+                nft insert rule inet "$tablo" "$zincir" iifname "\"$dev\"" ip6 saddr fe80::/10 ct state established,related accept comment "$yorum"
+                nft insert rule inet "$tablo" "$zincir" iifname "\"$dev\"" ip6 saddr fe80::/10 udp dport 5353 accept comment "$yorum"
             fi
         done <<EOF
 $aglar

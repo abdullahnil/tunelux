@@ -998,6 +998,12 @@ class Pencere(Adw.ApplicationWindow):
 
     def _yereli_goster(self):
         """Açık VPN'lerle yerel ağ erişilebilir mi: durum alanının altında tek satır."""
+        # anahtar gerçek ayarı göstersin (başka yerden, ör. komut satırından değişmiş olabilir)
+        if "koruma" in self._yerel and self.yerel_koru.get_sensitive() and \
+                self.yerel_koru.get_active() != self._yerel["koruma"]:
+            self._sessiz = True
+            self.yerel_koru.set_active(self._yerel["koruma"])
+            self._sessiz = False
         vpn = {k: v for k, v in self._yerel.get("vpn", {}).items() if v is not None}
         aglar = ", ".join(self._yerel.get("aglar", []))
         # VPN kapalıyken de görünür: bir Tailscale alt ağ rotası yerel ağı kesebilir

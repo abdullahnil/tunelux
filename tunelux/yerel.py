@@ -42,6 +42,14 @@ def koruma_ayarla(acik: bool) -> None:
         ortak.isaret_ayarla(ESKI_ISARET, False)
 
 
+OZEL_ARALIKLAR = tuple(ipaddress.ip_network(a) for a in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
+
+
+def ozel_ag_mi(ag) -> bool:
+    """Ağ tamamen bir RFC 1918 aralığının içinde mi (ör. 10.0.0.0/7 değil: 11.x genel adresleri de kapsar)."""
+    return ag.version == 4 and any(ag.subnet_of(a) for a in OZEL_ARALIKLAR)
+
+
 def servis_durumu() -> dict:
     try:
         return json.loads(DURUM_DOSYASI.read_text(encoding="utf-8"))
@@ -63,7 +71,7 @@ def yerel_aglar(d: dict | None = None) -> list[str]:
         p = satir.split()
         if len(p) >= 3 and Path(f"/sys/class/net/{p[2]}/device").exists():
             try:
-                if ipaddress.ip_network(p[0]).is_private:
+                if ozel_ag_mi(ipaddress.ip_network(p[0])):
                     aglar.append(p[0])
             except ValueError:
                 pass

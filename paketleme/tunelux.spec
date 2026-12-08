@@ -68,6 +68,15 @@ systemctl daemon-reload >/dev/null 2>&1 || :
 /usr/share/plasma/plasmoids/io.github.abdullahnil.tunelux/
 
 %changelog
+* Wed Dec 09 2026 abdullahnil - 0.11.1-1
+- Security: "Keep the local network" only counts networks entirely inside 10.0.0.0/8,
+  172.16.0.0/12 or 192.168.0.0/16; a malicious DHCP server handing out e.g. 10.0.0.0/7
+  could otherwise have taken public addresses (11.x) out of the VPN
+- Security: incoming, only replies to connections the computer started (and mDNS) are let
+  in from the local network, so others on the same network (a café's Wi-Fi) can't open
+  connections to the computer; printers, NAS and TVs work as before
+- The switch shows the real setting when it is changed elsewhere
+
 * Wed Dec 09 2026 abdullahnil - 0.11.0-1
 - "Keep the local network while a VPN is on", one switch for every VPN instead of a
   Windscribe-only one: a route to the local network through its own card, in front of every

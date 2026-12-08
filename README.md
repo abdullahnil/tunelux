@@ -212,7 +212,13 @@ warning) has the helper service:
 - add a route to each local network through its own Ethernet/Wi-Fi card, in a table of its own
   (7731), with a rule in front of every VPN's rules;
 - add allow rules to Windscribe's and WARP's firewalls for those networks and multicast DNS (so
-  printers are found), on those interfaces only.
+  printers are found), on those interfaces only. Incoming, only replies to connections your
+  computer started (and mDNS) are let in, so others on the same network (a café's Wi-Fi) can't
+  open connections to it.
+
+Only networks entirely inside 10.0.0.0/8, 172.16.0.0/12 or 192.168.0.0/16 count as local, so a
+network handing out an odd, wide subnet can't take public addresses out of the VPN. Leave the
+switch off on networks you don't trust.
 
 Everything else still goes through the VPN. If a remote network uses the same addresses (two
 192.168.1.x networks, common with home routers), the local one wins. To reach the printer at
