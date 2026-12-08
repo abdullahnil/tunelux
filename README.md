@@ -99,6 +99,8 @@ Running from source does not install the Tailscale service; build the packages w
 |---|---|
 | ![Main window](docs/screenshots/window.png) | ![Warning when another VPN is on](docs/screenshots/window-warning.png) |
 | The main window | A VPN turned on outside Tunelux is flagged |
+| ![Cloudflare WARP and its settings](docs/screenshots/window-warp.png) | ![A WireGuard connection with its DNS choice](docs/screenshots/window-dns.png) |
+| Cloudflare WARP and its settings | A WireGuard connection with its DNS choice |
 
 **Top bar looks** (Preferences → Top bar look): simple icons, text, or the single tunnel icon
 

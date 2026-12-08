@@ -98,6 +98,8 @@ Kaynaktan çalıştırınca Tailscale servisi kurulmaz; bunun için `./paketleme
 |---|---|
 | ![Ana pencere](docs/screenshots/window.png) | ![Başka bir VPN açıkken uyarı](docs/screenshots/window-warning.png) |
 | Ana pencere | Tunelux dışından açılmış bir VPN için uyarı |
+| ![Cloudflare WARP ve ayarları](docs/screenshots/window-warp.png) | ![DNS seçimiyle bir WireGuard bağlantısı](docs/screenshots/window-tr.png) |
+| Cloudflare WARP ve ayarları | DNS seçimiyle bir WireGuard bağlantısı |
 
 **Üst çubuk görünümleri** (Tercihler → Üst çubuk görünümü): sade simgeler, yazı ya da tek tünel simgesi
 
