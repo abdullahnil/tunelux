@@ -10,6 +10,13 @@
 #    on every connection, so the allow rules are added again whenever they disappear.
 #
 # Only Tailscale's own addresses are affected; everything else still uses the VPN.
+#
+# 3) Cloudflare WARP's DNS, only if turned on in Tunelux (the file /etc/tunelux/warp-dns
+#    exists): when systemd-resolved forces DNS over TLS for the whole system, WARP's
+#    "all traffic" mode can't reach its local DNS proxy (127.0.2.2 speaks plain DNS) and
+#    fails with "DNS Lookup Failed". DNS over TLS is then turned off for the CloudflareWARP
+#    interface only, while it exists; the setting goes away with the interface. WARP still
+#    sends the queries to Cloudflare encrypted (DNS over HTTPS).
 
 set -u
 ETIKET="tunelux-tailscale"
@@ -78,7 +85,16 @@ warp_izni() {
     done
 }
 
+WARP_DNS_ISARETI=/etc/tunelux/warp-dns
+
+warp_dns() {
+    [ -e "$WARP_DNS_ISARETI" ] && [ -e /sys/class/net/CloudflareWARP ] || return 0
+    resolvectl dnsovertls CloudflareWARP 2>/dev/null | grep -q ': no$' && return 0
+    resolvectl dnsovertls CloudflareWARP no 2>/dev/null || true
+}
+
 uygula() {
+    warp_dns
     ip link show tailscale0 >/dev/null 2>&1 || return 0
     kurali_one_al -4 100.64.0.0/10
     kurali_one_al -6 fd7a:115c:a1e0::/48
@@ -93,6 +109,9 @@ fi
 
 while true; do
     uygula
-    # a firewall change wakes us up at once; otherwise look again after 5 s
-    timeout 5 nft monitor rules 2>/dev/null | grep -m1 -q . || true
+    # a firewall change (WARP and Windscribe load theirs while connecting) wakes us up at
+    # once; otherwise look again after 5 s (2 s while WARP's DNS setting is on)
+    bekle=5
+    [ -e "$WARP_DNS_ISARETI" ] && bekle=2
+    timeout "$bekle" nft monitor rules 2>/dev/null | grep -m1 -q . || true
 done

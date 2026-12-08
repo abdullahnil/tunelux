@@ -78,12 +78,45 @@ def zorunlu_dot() -> bool:
     return sonuc
 
 
+# ---------- WARP'ın DNS'i, DNS over TLS zorunluyken ----------
+# Açıksa kök yetkili yardımcı servis (tunelux-tailscale-uyum) DNS over TLS'i yalnızca
+# CloudflareWARP arayüzünde, yalnızca o arayüz varken kapatır; sistemin geri kalanı ve
+# NextDNS ayarı değişmez. WARP sorguları Cloudflare'e yine şifreli (DoH) gönderir.
+DNS_ISARETI = Path("/etc/tunelux/warp-dns")
+
+
+def dns_ayari_acik() -> bool:
+    return DNS_ISARETI.exists()
+
+
+def dns_ayarla(acik: bool) -> None:
+    """Yönetici parolası bir kez istenir; servis kapalıysa açılır."""
+    if acik:
+        betik = (f"mkdir -p {DNS_ISARETI.parent} && touch {DNS_ISARETI} && "
+                 f"systemctl enable --now {ortak.UYUM_SERVISI} && systemctl restart {ortak.UYUM_SERVISI}")
+    else:
+        betik = f"rm -f {DNS_ISARETI}"
+    r = subprocess.run(["pkexec", "sh", "-c", betik], capture_output=True, text=True, timeout=120)
+    if r.returncode == 126:
+        raise KomutHatasi("cancelled")
+    if r.returncode != 0:
+        cikti = (r.stderr or r.stdout).strip().splitlines()
+        raise KomutHatasi(cikti[-1] if cikti else "pkexec failed")
+    if acik and ayarlar()["mod"] == "tunnel_only":
+        ayar_degistir(mod="warp")   # bu ayar zaten "tüm trafik (WARP)" kipi için
+
+
 def ayarlar() -> dict:
     a = dict(VARSAYILAN)
     a.update({k: v for k, v in (ortak.ayar_oku().get("warp") or {}).items() if k in VARSAYILAN})
     if a["mod"] not in KIPLER:
-        a["mod"] = "tunnel_only" if zorunlu_dot() else "warp"
+        a["mod"] = "tunnel_only" if zorunlu_dot() and not dns_ayari_acik() else "warp"
     return a
+
+
+def dns_sorunu_var() -> bool:
+    """"Tüm trafik (WARP)" kipi bu sistemde DNS yüzünden bağlanamaz mı."""
+    return zorunlu_dot() and not dns_ayari_acik()
 
 
 def tunel_kipinde() -> bool:
@@ -225,6 +258,51 @@ def lisans_ekle(anahtar: str) -> None:
     if not LISANS.match(anahtar):
         raise ValueError(anahtar)
     _cli("registration", "license", anahtar, zaman_asimi=30)
+
+
+# ---------- Cloudflare One Client (Cloudflare'in kendi tepsi uygulaması) ----------
+# cloudflare-warp paketiyle gelir ama WARP için gerekmez: bağlantıyı warp-svc kurar.
+# Kapatmak yalnızca bu kullanıcı için: oturum açılınca başlamasın (autostart dosyasının
+# Hidden=true kopyası) ve kullanıcı servisi (warp-desktop-svc) dursun. Paket kaldırılmaz.
+_ISTEMCI_DESKTOP = "com.cloudflare.WarpTaskbar.desktop"
+_ISTEMCI_SERVISI = "warp-desktop-svc.service"
+_config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+_ISTEMCI_GIZLE = _config / "autostart" / _ISTEMCI_DESKTOP
+
+
+def istemci_kurulu() -> bool:
+    return Path("/etc/xdg/autostart", _ISTEMCI_DESKTOP).exists() or shutil.which("warp-taskbar") is not None
+
+
+def istemci_acik() -> bool:
+    """Cloudflare One Client oturum açılınca başlıyor mu."""
+    try:
+        metin = _ISTEMCI_GIZLE.read_text(encoding="utf-8")
+    except OSError:
+        return True
+    return not re.search(r"^Hidden\s*=\s*true", metin, re.M)
+
+
+def istemci_ayarla(acik: bool) -> None:
+    if acik:
+        try:
+            if "X-Tunelux=" in _ISTEMCI_GIZLE.read_text(encoding="utf-8"):
+                _ISTEMCI_GIZLE.unlink()
+        except OSError:
+            pass
+        subprocess.run(["systemctl", "--user", "enable", "--now", _ISTEMCI_SERVISI], capture_output=True)
+        if shutil.which("warp-taskbar") and subprocess.run(["pgrep", "-x", "warp-taskbar"],
+                                                           capture_output=True).returncode != 0:
+            subprocess.Popen(["warp-taskbar"], start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        _ISTEMCI_GIZLE.parent.mkdir(parents=True, exist_ok=True)
+        _ISTEMCI_GIZLE.write_text("[Desktop Entry]\nType=Application\nName=Cloudflare One Client\n"
+                                  "Exec=/usr/bin/warp-taskbar\nHidden=true\n"
+                                  "X-Tunelux=turned off in Tunelux; delete this file to undo\n",
+                                  encoding="utf-8")
+        subprocess.run(["systemctl", "--user", "disable", "--now", _ISTEMCI_SERVISI], capture_output=True)
+        subprocess.run(["pkill", "-x", "warp-taskbar"], capture_output=True)
 
 
 # ---------- kurulum (Cloudflare'in kendi paket deposundan) ----------

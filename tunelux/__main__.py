@@ -13,6 +13,7 @@
   tunelux on                       Turn the last used VPN on
   tunelux off                      Turn every VPN off
   tunelux tray                     Show the top bar icon
+  tunelux quit                     Close the window and the tray icon (VPNs stay as they are)
   tunelux update                   Check for a new version and offer to install it
   tunelux update-check [--notify]  Check once a day (used by tunelux-guncelleme.timer)
 
@@ -51,6 +52,9 @@ def main() -> int:
                 bilgi = guncelle.kontrol_et(zorla=True)
                 print(f"Tunelux {bilgi['surum']} is available" if bilgi else "Tunelux is up to date")
             return 0
+        if komut == "quit":
+            from .arayuz import cikis_komutu
+            return cikis_komutu()
         if komut == "tray":
             from .tepsi import main as tepsi
             return tepsi()

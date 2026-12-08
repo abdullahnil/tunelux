@@ -7,6 +7,7 @@ KStatusNotifierItem Support" extension is needed.
 
 import fcntl
 import os
+import signal
 import subprocess
 import sys
 import threading
@@ -165,6 +166,9 @@ class Tepsi:
         gizle = Gtk.MenuItem(label=_("Hide this icon"))
         gizle.connect("activate", lambda *_a: self._gizle())
         self.menu.append(gizle)
+        cik = Gtk.MenuItem(label=_("Quit Tunelux"))
+        cik.connect("activate", lambda *_a: self._cik())
+        self.menu.append(cik)
         self.menu.show_all()
         self.gosterge.set_secondary_activate_target(ac)
 
@@ -187,6 +191,12 @@ class Tepsi:
 
         _arka_planda(is_, bitti)
 
+    def _cik(self):
+        # açık bir Tunelux penceresi varsa o da kapansın; sonra bu süreç
+        subprocess.Popen([sys.executable, "-P", "-m", "tunelux", "quit"], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        Gtk.main_quit()
+
     def _gizle(self):
         ayar = ortak.ayar_oku()
         ayar["tepsi"] = False
@@ -202,11 +212,16 @@ def main() -> int:
     if not ortak.ayar_oku().get("tepsi", True) or ortak.eklenti_acik():
         return 0
     ortak.DURUM_KLASORU.mkdir(parents=True, exist_ok=True)
-    kilit = open(ortak.DURUM_KLASORU / "tepsi.kilit", "w")
+    kilit = open(ortak.DURUM_KLASORU / "tepsi.kilit", "a+")   # "w" kilidi alamayanın da dosyayı boşaltırdı
     try:
         fcntl.flock(kilit, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         return 0   # bu oturumda zaten bir simge var
+    kilit.seek(0)
+    kilit.truncate()
+    kilit.write(str(os.getpid()))   # "Tunelux'tan çık" bu süreci bulup kapatabilsin
+    kilit.flush()
+    signal.signal(signal.SIGTERM, lambda *_a: GLib.idle_add(Gtk.main_quit))
     Tepsi()
     Gtk.main()
     return 0

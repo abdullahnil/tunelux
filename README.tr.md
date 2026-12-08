@@ -149,11 +149,16 @@ servisi ve `warp-cli`) yapar, Tunelux onu `warp-cli` ile yönetir. Durumu sormak
   düz *Tüm trafik* kipi bağlanamaz ("DNS Lookup Failed": WARP DNS'i kendi yerel sunucusuna yönlendirir,
   o da TLS konuşmaz); bu yüzden Tunelux orada varsayılan olarak bu kipi seçer. Tunelux'ta seçilen kip
   WARP her açıldığında uygulanır.
+- *Tüm trafik (WARP)* kipini yine de WARP'ın kendi DNS'iyle kullanmak için *WARP kendi DNS'ini
+  kullanabilsin*'i aç (parolan bir kez istenir). Yardımcı servis o zaman DNS over TLS'i yalnızca
+  `CloudflareWARP` arayüzünde ve yalnızca o arayüz varken kapatır; sistem geneli ayarın (NextDNS)
+  değişmez ve WARP sorguları Cloudflare'e yine şifreli gönderir.
 - Yalnızca *Tüm trafik* kipleri bütün trafiği tünele gönderen VPN'lerdir; bu yüzden (*Aynı anda tek
   VPN* açıksa) yalnızca onlar diğer VPN'leri kapatır. *Yalnızca şifreli DNS* ve *SOCKS5 vekil sunucu*
   (`127.0.0.1:40000`) yönlendirmeye dokunmaz.
-- `cloudflare-warp` paketi Cloudflare'in kendi tepsi uygulamasını (*Cloudflare One Client*) da ekler. Ona
-  ihtiyacın yok; iki simge istemiyorsan başlangıç uygulamalarından kaldır.
+- `cloudflare-warp` paketi Cloudflare'in kendi tepsi uygulamasını (*Cloudflare One Client*) da ekler. WARP
+  ona ihtiyaç duymaz (bağlantıyı `warp-svc` kurar); WARP ayarlarındaki *Cloudflare One Client*
+  anahtarı onu durdurur ve oturum açılınca başlamasını engeller (yalnızca senin kullanıcın için).
 
 ### WireGuard ve DNS
 
@@ -233,6 +238,7 @@ tunelux wg import DOSYA.conf     WireGuard bağlantısı ekle
 tunelux on                       Son kullanılan VPN'i aç
 tunelux off                      Bütün VPN'leri kapat
 tunelux tray                     Üst çubuk simgesini göster
+tunelux quit                     Pencereyi ve tepsi simgesini kapat (VPN'ler olduğu gibi kalır)
 ```
 
 Sonucu masaüstü bildirimiyle görmek için `--notify` ekle (dash kısayolları bunu kullanır).

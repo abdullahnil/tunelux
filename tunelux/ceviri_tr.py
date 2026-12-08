@@ -187,8 +187,20 @@ TR = {
     "Encrypted DNS only (1.1.1.1)": "Yalnızca şifreli DNS (1.1.1.1)",
     "SOCKS5 proxy (127.0.0.1:{port})": "SOCKS5 vekil sunucu (127.0.0.1:{port})",
     "All traffic, your own DNS": "Tüm trafik, kendi DNS'in",
-    "Your system forces DNS over TLS: set Mode to “All traffic, your own DNS”":
-        "Sisteminde DNS over TLS zorunlu: Kip'i “Tüm trafik, kendi DNS'in” yap",
+    "Your system forces DNS over TLS: turn on “Let WARP use its own DNS” in the WARP settings, or set Mode to "
+    "“All traffic, your own DNS”":
+        "Sisteminde DNS over TLS zorunlu: WARP ayarlarında “WARP kendi DNS'ini kullanabilsin”i aç ya da Kip'i "
+        "“Tüm trafik, kendi DNS'in” yap",
+    "Let WARP use its own DNS": "WARP kendi DNS'ini kullanabilsin",
+    "Your system forces DNS over TLS, which WARP's DNS can't use. This turns it off only on WARP's interface and "
+    "only while WARP is on; asks for your password once.":
+        "Sisteminde DNS over TLS zorunlu ve WARP'ın DNS'i bunu kullanamıyor. Bu ayar onu yalnızca WARP'ın "
+        "arayüzünde ve yalnızca WARP açıkken kapatır; parolan bir kez istenir.",
+    "WARP can now use its own DNS": "WARP artık kendi DNS'ini kullanabilir",
+    "Cloudflare One Client": "Cloudflare One Client",
+    "Cloudflare's own tray app, started when you log in. WARP works without it.":
+        "Cloudflare'in kendi tepsi uygulaması, oturum açılınca başlar. WARP onsuz da çalışır.",
+    "Quit Tunelux": "Tunelux'tan çık",
     "1.1.1.1 for Families": "1.1.1.1 for Families (aile filtresi)",
     "Block malware": "Zararlı yazılımları engelle",
     "Block malware and adult content": "Zararlı yazılımları ve yetişkin içeriği engelle",

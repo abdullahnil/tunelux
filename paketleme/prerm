@@ -2,5 +2,6 @@
 set -e
 if [ "$1" = remove ]; then
     systemctl disable --now tunelux-tailscale-uyum.service >/dev/null 2>&1 || true
+    rm -rf /etc/tunelux
     systemctl --global disable tunelux-guncelleme.timer >/dev/null 2>&1 || true
 fi

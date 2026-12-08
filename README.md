@@ -150,11 +150,16 @@ local call to the service, so it costs nothing and starts nothing.
   *All traffic* mode can't connect ("DNS Lookup Failed": WARP points DNS at its local proxy, which
   doesn't speak TLS), so Tunelux picks this mode by default there. The mode chosen in Tunelux is
   applied every time WARP is turned on.
+- To use *All traffic (WARP)* with WARP's own DNS anyway, turn on *Let WARP use its own DNS*
+  (asks for your password once). The helper service then turns DNS over TLS off for the
+  `CloudflareWARP` interface only, and only while it exists; your system-wide setting (NextDNS)
+  is not changed, and WARP still sends the queries to Cloudflare encrypted.
 - Only the *All traffic* modes are full-tunnel VPNs, so only they turn the other VPNs off (with
   *One VPN at a time*). *Encrypted DNS only* and the *SOCKS5 proxy* (`127.0.0.1:40000`) leave the
   routes alone.
-- The `cloudflare-warp` package also adds Cloudflare's own tray app (*Cloudflare One Client*). You don't
-  need it; remove it from your startup applications if you don't want two icons.
+- The `cloudflare-warp` package also adds Cloudflare's own tray app (*Cloudflare One Client*). WARP
+  doesn't need it (the connection is made by `warp-svc`); the *Cloudflare One Client* switch in the
+  WARP settings stops it and keeps it from starting at login, for your user only.
 
 ### WireGuard and DNS
 
@@ -235,6 +240,7 @@ tunelux wg import FILE.conf      Add a WireGuard connection
 tunelux on                       Turn the last used VPN on
 tunelux off                      Turn every VPN off
 tunelux tray                     Show the top bar icon
+tunelux quit                     Close the window and the tray icon (VPNs stay as they are)
 ```
 
 Add `--notify` to show the result as a desktop notification (the dash shortcuts do this).

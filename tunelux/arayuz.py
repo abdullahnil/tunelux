@@ -237,7 +237,19 @@ class WarpGrubu(Adw.PreferencesGroup):
         self.protokol.set_subtitle(_("If WARP does not connect on your network, try the other one"))
         self.lisans = Adw.EntryRow(title=_("WARP+ license key"), show_apply_button=True)
         self.lisans.connect("apply", lambda *_a: self._lisans())
-        for satir in (self.kip, self.aile, self.protokol, self.lisans):
+        # DNS over TLS zorunluysa "Tüm trafik (WARP)" kipi için
+        self.dns = Adw.SwitchRow(
+            title=_("Let WARP use its own DNS"),
+            subtitle=_("Your system forces DNS over TLS, which WARP's DNS can't use. This turns it off only on "
+                       "WARP's interface and only while WARP is on; asks for your password once."),
+            active=warp.dns_ayari_acik(), visible=warp.zorunlu_dot() or warp.dns_ayari_acik())
+        self.dns.connect("notify::active", self._dns_degisti)
+        self.istemci = Adw.SwitchRow(
+            title=_("Cloudflare One Client"),
+            subtitle=_("Cloudflare's own tray app, started when you log in. WARP works without it."),
+            active=warp.istemci_acik(), visible=warp.istemci_kurulu())
+        self.istemci.connect("notify::active", self._istemci_degisti)
+        for satir in (self.kip, self.dns, self.aile, self.protokol, self.lisans, self.istemci):
             self.ayarlar.add_row(satir)
         self.add(self.ayarlar)
 
@@ -279,8 +291,9 @@ class WarpGrubu(Adw.PreferencesGroup):
             alt = _("Connecting…")
         elif d["durum"] == "hata":
             alt = _("Can't connect: {reason}").format(reason=d["neden"] or hata)
-            if "DNS" in (d["neden"] or "") and d["mod"] == "warp" and warp.zorunlu_dot():
-                alt += " · " + _("Your system forces DNS over TLS: set Mode to “All traffic, your own DNS”")
+            if "DNS" in (d["neden"] or "") and d["mod"] == "warp" and warp.dns_sorunu_var():
+                alt += " · " + _("Your system forces DNS over TLS: turn on “Let WARP use its own DNS” "
+                                 "in the WARP settings, or set Mode to “All traffic, your own DNS”")
         else:
             alt = _("Disconnected")
         hazir = bool(d and d.get("hazir"))
@@ -392,6 +405,32 @@ class WarpGrubu(Adw.PreferencesGroup):
                     lambda _s: (self.pencere.bildir(_("Cloudflare WARP settings saved")), self.pencere.yenile()),
                     self._hata)
 
+    def _dns_degisti(self, satir, _p):
+        if self._sessiz:
+            return
+        acik = satir.get_active()
+        satir.set_sensitive(False)
+
+        def bitti(_s):
+            satir.set_sensitive(True)
+            self._sessiz = True
+            self.kip.set_selected(warp.KIPLER.index(warp.ayarlar()["mod"]))   # açılınca kip "warp" olur
+            self._sessiz = False
+            self.pencere.bildir(_("WARP can now use its own DNS") if acik else _("Cloudflare WARP settings saved"))
+
+        def hata(e):
+            satir.set_sensitive(True)
+            self._sessiz = True
+            satir.set_active(not acik)
+            self._sessiz = False
+            self._hata(e)
+        arka_planda(lambda: warp.dns_ayarla(acik), bitti, hata)
+
+    def _istemci_degisti(self, satir, _p):
+        if self._sessiz:
+            return
+        arka_planda(lambda: warp.istemci_ayarla(satir.get_active()), None, self._hata)
+
     def _lisans(self):
         anahtar = self.lisans.get_text().strip()
         if not warp.LISANS.match(anahtar):
@@ -419,6 +458,9 @@ class Pencere(Adw.ApplicationWindow):
         menu.append(_("Preferences"), "app.tercihler")
         menu.append(_("Check for updates"), "app.guncelle")
         menu.append(_("About Tunelux"), "app.hakkinda")
+        cikis = Gio.Menu()
+        cikis.append(_("Quit Tunelux"), "app.cikis")
+        menu.append_section(None, cikis)
         ust.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu,
                                     tooltip_text=_("Main menu")))
 
@@ -799,10 +841,11 @@ class Uygulama(Adw.Application):
         super().__init__(application_id=ortak.UYGULAMA_KIMLIGI, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
         self.pencere = None
         for ad, islev in (("tercihler", self._tercihler), ("hakkinda", self._hakkinda),
-                          ("guncelle", self.guncellemeyi_goster)):
+                          ("guncelle", self.guncellemeyi_goster), ("cikis", self.cik)):
             eylem = Gio.SimpleAction.new(ad, None)
             eylem.connect("activate", lambda *_a, f=islev: f())
             self.add_action(eylem)
+        self.set_accels_for_action("app.cikis", ["<Primary>q"])
 
     def do_activate(self):
         if self.pencere is None:
@@ -817,6 +860,11 @@ class Uygulama(Adw.Application):
         self.activate()
         if self.pencere:
             self.pencere.guncelleme_denetle(elle=True)
+
+    def cik(self):
+        """Pencereyi ve arka plandaki tepsi simgesini kapatır. Açık VPN'ler açık kalır."""
+        tepsiyi_kapat()
+        self.quit()
 
     def yeniden_baslat(self):
         """Kapanır ve bu kopya D-Bus adını bıraktıktan sonra yeniden başlar."""
@@ -887,6 +935,33 @@ def tepsiyi_baslat():
     if ortak.ayar_oku().get("tepsi", True) and not ortak.eklenti_acik():
         subprocess.Popen([sys.executable, "-P", "-m", "tunelux", "tray"], start_new_session=True,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def tepsiyi_kapat():
+    """Arka planda çalışan tepsi simgesi sürecini durdurur (pid'i kilit dosyasında)."""
+    import os
+    import signal
+    try:
+        pid = int((ortak.DURUM_KLASORU / "tepsi.kilit").read_text().strip())
+    except (OSError, ValueError):
+        return
+    try:
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            if b"tunelux" not in f.read():
+                return   # pid başka bir sürece geçmiş
+        os.kill(pid, signal.SIGTERM)
+    except OSError:
+        pass
+
+
+def cikis_komutu() -> int:
+    """tunelux quit: açık pencereyi ve tepsi simgesini kapatır."""
+    uyg = Uygulama()
+    uyg.register(None)
+    if uyg.get_is_remote():
+        uyg.activate_action("cikis", None)
+    tepsiyi_kapat()
+    return 0
 
 
 def main() -> int:
