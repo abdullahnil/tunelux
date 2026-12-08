@@ -67,8 +67,11 @@ systemctl daemon-reload >/dev/null 2>&1 || :
 * Tue Dec 08 2026 abdullahnil - 0.7.0-1
 - Cloudflare WARP, all from the window: install Cloudflare's official client from its
   package repository (Fedora/RHEL, Debian/Ubuntu), accept Cloudflare's terms in a dialog
-  and register, then turn it on and off; mode (all traffic, encrypted DNS only, SOCKS5
-  proxy), 1.1.1.1 for Families, tunnel protocol (MASQUE/WireGuard), WARP+ license key
+  and register, then turn it on and off; mode (all traffic with WARP's DNS or with your
+  own DNS, encrypted DNS only, SOCKS5 proxy), 1.1.1.1 for Families, tunnel protocol
+  (MASQUE/WireGuard), WARP+ license key
+- When systemd-resolved forces DNS over TLS (NextDNS), "all traffic, your own DNS" is the
+  default: WARP's own DNS proxy can't work there
 - WARP in the top bar pill ([ CF ]), the top bar and tray menus, the dash shortcuts and
   on the command line (tunelux warp on|off|toggle); "one VPN at a time" includes it
 - Tailscale compatibility: the helper also allows tailscale0 through WARP's firewall

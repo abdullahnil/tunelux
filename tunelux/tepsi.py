@@ -133,7 +133,7 @@ class Tepsi:
             if wp["durum"] in ("bagli", "baglaniyor"):
                 acik_olan = acik_olan or "Cloudflare WARP"
             oge = Gtk.CheckMenuItem(label="Cloudflare WARP")
-            oge.set_active(wp["durum"] in ("bagli", "baglaniyor"))
+            oge.set_active(wp["durum"] in ("bagli", "baglaniyor", "hata"))
             oge.set_sensitive(not self._mesgul)
             oge.connect("toggled", lambda o: self._calistir(
                 islemler.warp_ac if o.get_active() else islemler.warp_kapat))

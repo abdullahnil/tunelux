@@ -325,7 +325,7 @@ class TuneluxGosterge extends PanelMenu.Button {
             }
             if (d.warp?.hazir) {
                 const oge = new PopupMenu.PopupSwitchMenuItem('Cloudflare WARP',
-                    ['bagli', 'baglaniyor'].includes(d.warp.durum));
+                    ['bagli', 'baglaniyor', 'hata'].includes(d.warp.durum));
                 oge.connect('toggled', (_o, durum) => this._islem(['warp', durum ? 'on' : 'off']));
                 this.menu.addMenuItem(oge);
             }

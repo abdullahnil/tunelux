@@ -26,7 +26,7 @@ def _warp_kapat(yalnizca_tunel: bool = True) -> None:
     if not warp.kurulu() or (yalnizca_tunel and not warp.tunel_kipinde()):
         return
     d = warp.durum()
-    if d["hazir"] and d["durum"] in ("bagli", "baglaniyor"):
+    if d["hazir"] and d["durum"] in warp.ACIK_DURUMLAR:
         warp.kes()
 
 
@@ -95,7 +95,7 @@ def warp_degistir() -> bool:
                            "service-stopped": "the Cloudflare WARP service is not running",
                            "terms": "set up Cloudflare WARP in Tunelux first",
                            "not-registered": "set up Cloudflare WARP in Tunelux first"}.get(d["hata"], d["hata"]))
-    if d["durum"] in ("bagli", "baglaniyor"):
+    if d["durum"] in warp.ACIK_DURUMLAR:
         warp_kapat()
         return False
     warp_ac()

@@ -186,8 +186,9 @@ TR = {
     "All traffic (WARP)": "Tüm trafik (WARP)",
     "Encrypted DNS only (1.1.1.1)": "Yalnızca şifreli DNS (1.1.1.1)",
     "SOCKS5 proxy (127.0.0.1:{port})": "SOCKS5 vekil sunucu (127.0.0.1:{port})",
-    "Only “All traffic” is a VPN; the others leave your traffic as it is":
-        "Yalnızca “Tüm trafik” VPN'dir; diğerleri trafiğine dokunmaz",
+    "All traffic, your own DNS": "Tüm trafik, kendi DNS'in",
+    "Your system forces DNS over TLS: set Mode to “All traffic, your own DNS”":
+        "Sisteminde DNS over TLS zorunlu: Kip'i “Tüm trafik, kendi DNS'in” yap",
     "1.1.1.1 for Families": "1.1.1.1 for Families (aile filtresi)",
     "Block malware": "Zararlı yazılımları engelle",
     "Block malware and adult content": "Zararlı yazılımları ve yetişkin içeriği engelle",

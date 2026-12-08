@@ -24,7 +24,7 @@
 | | |
 |---|---|
 | **Windscribe** | Turns the official Windscribe app's VPN on and off and picks the location. Tunelux does not replace the app: it drives it through `windscribe-cli`, which ships with it, so Windscribe's firewall, ROBERT and settings keep working. |
-| **Cloudflare WARP** | Cloudflare's free VPN (1.1.1.1 with WARP) through its official client, and all of it from the window: Tunelux installs the client from Cloudflare's own package repository (Fedora/RHEL, Debian/Ubuntu), you accept Cloudflare's terms in a dialog and the computer is registered. Then an on/off switch and the settings: all traffic, encrypted DNS only (1.1.1.1) or a local SOCKS5 proxy; 1.1.1.1 for Families (block malware, or malware and adult content); the tunnel protocol (MASQUE or WireGuard); a WARP+ license key. |
+| **Cloudflare WARP** | Cloudflare's free VPN (1.1.1.1 with WARP) through its official client, and all of it from the window: Tunelux installs the client from Cloudflare's own package repository (Fedora/RHEL, Debian/Ubuntu), you accept Cloudflare's terms in a dialog and the computer is registered. Then an on/off switch and the settings: all traffic (with WARP's DNS, or with your own DNS such as NextDNS), encrypted DNS only (1.1.1.1) or a local SOCKS5 proxy; 1.1.1.1 for Families (block malware, or malware and adult content); the tunnel protocol (MASQUE or WireGuard); a WARP+ license key. |
 | **WireGuard** | Imports `.conf` files (your own server, Windscribe/Mullvad/Proton config generators, AmneziaVPN's WireGuard export) into NetworkManager. Each connection gets an on/off switch and a DNS choice. |
 | **DNS** | From the connection file, Cloudflare, Quad9, Google, AdGuard, Mullvad, NextDNS (with your profile ID) or your own servers, optionally encrypted with DNS over TLS. The `DNS =` line of the saved `.conf` file is rewritten to match, so an exported file always reflects what is in use. |
 | **Tailscale** | A small system service keeps your Tailscale devices reachable while another VPN sends all traffic into its tunnel. Only Tailscale's own addresses are affected; everything else still goes through the VPN. |
@@ -145,7 +145,12 @@ local call to the service, so it costs nothing and starts nothing.
   the terms on its own.
 - **Settings** (`warp-cli mode`, `dns families`, `tunnel protocol`, `registration license`) are kept
   in Tunelux's settings and applied to the service when you change them.
-- Only the *All traffic* mode is a full-tunnel VPN, so only that one turns the other VPNs off (with
+- *All traffic, your own DNS* sends everything through WARP but leaves DNS to your system. If
+  systemd-resolved forces DNS over TLS for the whole system (a common NextDNS setup), the plain
+  *All traffic* mode can't connect ("DNS Lookup Failed": WARP points DNS at its local proxy, which
+  doesn't speak TLS), so Tunelux picks this mode by default there. The mode chosen in Tunelux is
+  applied every time WARP is turned on.
+- Only the *All traffic* modes are full-tunnel VPNs, so only they turn the other VPNs off (with
   *One VPN at a time*). *Encrypted DNS only* and the *SOCKS5 proxy* (`127.0.0.1:40000`) leave the
   routes alone.
 - The `cloudflare-warp` package also adds Cloudflare's own tray app (*Cloudflare One Client*). You don't

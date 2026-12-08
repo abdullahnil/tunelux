@@ -202,7 +202,8 @@ class WgSatiri(Adw.ExpanderRow):
 class WarpGrubu(Adw.PreferencesGroup):
     """Cloudflare WARP: install, set up (terms + registration), on/off and settings."""
 
-    KIP_ADLARI = {"warp": _("All traffic (WARP)"), "doh": _("Encrypted DNS only (1.1.1.1)"),
+    KIP_ADLARI = {"warp": _("All traffic (WARP)"), "tunnel_only": _("All traffic, your own DNS"),
+                  "doh": _("Encrypted DNS only (1.1.1.1)"),
                   "proxy": _("SOCKS5 proxy (127.0.0.1:{port})")}
     AILE_ADLARI = {"off": _("Off"), "malware": _("Block malware"), "full": _("Block malware and adult content")}
     PROTOKOL_ADLARI = {"auto": _("Automatic"), "MASQUE": "MASQUE", "WireGuard": "WireGuard"}
@@ -229,7 +230,6 @@ class WarpGrubu(Adw.PreferencesGroup):
         self.ayarlar = Adw.ExpanderRow(title=_("WARP settings"), visible=False)
         self.kip = self._secim(_("Mode"), warp.KIPLER,
                                [self.KIP_ADLARI[k].format(port=warp.VEKIL_PORTU) for k in warp.KIPLER], a["mod"], "mod")
-        self.kip.set_subtitle(_("Only “All traffic” is a VPN; the others leave your traffic as it is"))
         self.aile = self._secim(_("1.1.1.1 for Families"), warp.AILE,
                                 [self.AILE_ADLARI[k] for k in warp.AILE], a["aile"], "aile")
         self.protokol = self._secim(_("Tunnel protocol"), warp.PROTOKOLLER,
@@ -279,6 +279,8 @@ class WarpGrubu(Adw.PreferencesGroup):
             alt = _("Connecting…")
         elif d["durum"] == "hata":
             alt = _("Can't connect: {reason}").format(reason=d["neden"] or hata)
+            if "DNS" in (d["neden"] or "") and d["mod"] == "warp" and warp.zorunlu_dot():
+                alt += " · " + _("Your system forces DNS over TLS: set Mode to “All traffic, your own DNS”")
         else:
             alt = _("Disconnected")
         hazir = bool(d and d.get("hazir"))
@@ -289,7 +291,7 @@ class WarpGrubu(Adw.PreferencesGroup):
         self._sessiz = True
         self.anahtar.set_visible(hazir)
         self.anahtar.set_sensitive(hazir)
-        self.anahtar.set_active(hazir and d["durum"] in ("bagli", "baglaniyor"))
+        self.anahtar.set_active(hazir and d["durum"] in warp.ACIK_DURUMLAR)
         self._sessiz = False
         self.ayarlar.set_visible(hazir)
         if hazir and self._hesap is None:

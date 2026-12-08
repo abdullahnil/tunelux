@@ -16,6 +16,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 from . import ortak
@@ -32,11 +33,13 @@ _veri = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
 SARTLAR_DOSYASI = _veri / "warp" / "accepted-tos.txt"
 
 # Tunelux'taki seçim → warp-cli değeri
-KIPLER = ("warp", "doh", "proxy")               # tüm trafik | yalnızca şifreli DNS | SOCKS5 vekil
-TUNEL_KIPLERI = ("warp",)                        # bunlarda bütün trafik tünele gider
+# tüm trafik (DNS de WARP'tan) | tüm trafik, sistemin kendi DNS'iyle | yalnızca şifreli DNS | SOCKS5 vekil
+KIPLER = ("warp", "tunnel_only", "doh", "proxy")
+TUNEL_KIPLERI = ("warp", "tunnel_only")          # bunlarda bütün trafik tünele gider
+ACIK_DURUMLAR = ("bagli", "baglaniyor", "hata")  # "hata" (Unable): WARP açık ve bağlanmayı deniyor
 AILE = ("off", "malware", "full")                # 1.1.1.1 for Families
 PROTOKOLLER = ("auto", "MASQUE", "WireGuard")
-VARSAYILAN = {"mod": "warp", "aile": "off", "protokol": "auto"}
+VARSAYILAN = {"mod": "", "aile": "off", "protokol": "auto"}   # mod "" → zorunlu_dot()'a göre seçilir
 
 LISANS = re.compile(r"^[A-Za-z0-9]{8}-[A-Za-z0-9]{8}-[A-Za-z0-9]{8}$")
 
@@ -53,9 +56,33 @@ def sartlar_kabul_edildi() -> bool:
     return SARTLAR_DOSYASI.exists()
 
 
+_dot_onbellek: list = []
+
+
+def zorunlu_dot() -> bool:
+    """systemd-resolved'da DNS over TLS bütün sistem için zorunlu mu (ör. NextDNS böyle kurulur).
+
+    O zaman WARP'ın "tüm trafik" kipi bağlanamaz: WARP DNS'i kendi yerel sunucusuna (127.0.2.2)
+    yönlendirir, resolved ona da TLS ile bağlanmaya çalışır ve WARP'ın bağlantı denetimi
+    "DNS Lookup Failed" ile düşer. "tunnel_only" kipi DNS'e dokunmaz, sorun çıkmaz.
+    """
+    simdi = time.monotonic()
+    if _dot_onbellek and simdi - _dot_onbellek[0] < 60:   # pencere her 3 sn'de durum sorar
+        return _dot_onbellek[1]
+    try:
+        cikti = calistir(["resolvectl", "status", "--no-pager"], zaman_asimi=5)
+        sonuc = "+DNSOverTLS" in cikti.split("\nLink ", 1)[0]   # yalnızca "Global" bölümü
+    except KomutHatasi:
+        sonuc = False
+    _dot_onbellek[:] = [simdi, sonuc]
+    return sonuc
+
+
 def ayarlar() -> dict:
     a = dict(VARSAYILAN)
     a.update({k: v for k, v in (ortak.ayar_oku().get("warp") or {}).items() if k in VARSAYILAN})
+    if a["mod"] not in KIPLER:
+        a["mod"] = "tunnel_only" if zorunlu_dot() else "warp"
     return a
 
 
@@ -154,6 +181,9 @@ def kaydol() -> None:
 
 
 def baglan() -> None:
+    # Tunelux'taki kip her bağlanışta uygulanır: WARP'ın kendi uygulamasından ya da warp-cli'den
+    # değiştirilmişse de pencerede görünen kiple bağlanılsın
+    ayarlari_uygula(["mod"])
     _cli("connect", zaman_asimi=20)
 
 

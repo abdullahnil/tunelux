@@ -24,7 +24,7 @@
 | | |
 |---|---|
 | **Windscribe** | Resmi Windscribe uygulamasının VPN'ini açıp kapatır ve konum seçer. Uygulamanın yerine geçmez: onunla birlikte gelen `windscribe-cli` aracıyla uygulamayı yönetir, böylece Windscribe'ın firewall'ı, ROBERT ve ayarları çalışmaya devam eder. |
-| **Cloudflare WARP** | Cloudflare'in ücretsiz VPN'i (1.1.1.1 + WARP), resmi istemcisiyle ve hepsi pencereden: Tunelux istemciyi Cloudflare'in kendi paket deposundan kurar (Fedora/RHEL, Debian/Ubuntu), Cloudflare'in şartlarını bir pencerede sen kabul edersin ve bilgisayar kaydedilir. Sonra bir aç/kapa düğmesi ve ayarlar: tüm trafik, yalnızca şifreli DNS (1.1.1.1) ya da yerel SOCKS5 vekil sunucu; 1.1.1.1 for Families (zararlı yazılımları ya da zararlı yazılımları ve yetişkin içeriği engelle); tünel protokolü (MASQUE ya da WireGuard); WARP+ lisans anahtarı. |
+| **Cloudflare WARP** | Cloudflare'in ücretsiz VPN'i (1.1.1.1 + WARP), resmi istemcisiyle ve hepsi pencereden: Tunelux istemciyi Cloudflare'in kendi paket deposundan kurar (Fedora/RHEL, Debian/Ubuntu), Cloudflare'in şartlarını bir pencerede sen kabul edersin ve bilgisayar kaydedilir. Sonra bir aç/kapa düğmesi ve ayarlar: tüm trafik (WARP'ın DNS'iyle ya da NextDNS gibi kendi DNS'inle), yalnızca şifreli DNS (1.1.1.1) ya da yerel SOCKS5 vekil sunucu; 1.1.1.1 for Families (zararlı yazılımları ya da zararlı yazılımları ve yetişkin içeriği engelle); tünel protokolü (MASQUE ya da WireGuard); WARP+ lisans anahtarı. |
 | **WireGuard** | `.conf` dosyalarını (kendi sunucun, Windscribe/Mullvad/Proton yapılandırma üreticileri, AmneziaVPN'in WireGuard dışa aktarımı) NetworkManager'a ekler. Her bağlantının bir aç/kapa düğmesi ve DNS seçimi olur. |
 | **DNS** | Bağlantı dosyasındaki, Cloudflare, Quad9, Google, AdGuard, Mullvad, NextDNS (profil kimliğinle) ya da kendi sunucuların; istersen DNS over TLS ile şifreli. Kayıtlı `.conf` dosyasındaki `DNS =` satırı da buna göre yeniden yazılır, yani dışa aktarılan dosya her zaman kullanılanla aynıdır. |
 | **Tailscale** | Küçük bir sistem servisi, başka bir VPN bütün trafiği kendi tüneline gönderirken Tailscale cihazlarına erişimi korur. Yalnızca Tailscale'in kendi adresleri etkilenir; geri kalan her şey VPN'den gider. |
@@ -144,8 +144,13 @@ servisi ve `warp-cli`) yapar, Tunelux onu `warp-cli` ile yönetir. Durumu sormak
   basınca çalıştırır; şartları hiçbir zaman kendi başına kabul etmez.
 - **Ayarlar** (`warp-cli mode`, `dns families`, `tunnel protocol`, `registration license`) Tunelux'un
   ayarlarında tutulur ve değiştirdiğinde servise uygulanır.
-- Yalnızca *Tüm trafik* kipi bütün trafiği tünele gönderen bir VPN'dir; bu yüzden (*Aynı anda tek
-  VPN* açıksa) yalnızca o diğer VPN'leri kapatır. *Yalnızca şifreli DNS* ve *SOCKS5 vekil sunucu*
+- *Tüm trafik, kendi DNS'in* bütün trafiği WARP'tan geçirir ama DNS'i sistemine bırakır.
+  systemd-resolved DNS over TLS'i bütün sistem için zorunlu tutuyorsa (yaygın bir NextDNS kurulumu),
+  düz *Tüm trafik* kipi bağlanamaz ("DNS Lookup Failed": WARP DNS'i kendi yerel sunucusuna yönlendirir,
+  o da TLS konuşmaz); bu yüzden Tunelux orada varsayılan olarak bu kipi seçer. Tunelux'ta seçilen kip
+  WARP her açıldığında uygulanır.
+- Yalnızca *Tüm trafik* kipleri bütün trafiği tünele gönderen VPN'lerdir; bu yüzden (*Aynı anda tek
+  VPN* açıksa) yalnızca onlar diğer VPN'leri kapatır. *Yalnızca şifreli DNS* ve *SOCKS5 vekil sunucu*
   (`127.0.0.1:40000`) yönlendirmeye dokunmaz.
 - `cloudflare-warp` paketi Cloudflare'in kendi tepsi uygulamasını (*Cloudflare One Client*) da ekler. Ona
   ihtiyacın yok; iki simge istemiyorsan başlangıç uygulamalarından kaldır.
