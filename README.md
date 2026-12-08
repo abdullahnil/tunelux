@@ -145,15 +145,17 @@ local call to the service, so it costs nothing and starts nothing.
   the terms on its own.
 - **Settings** (`warp-cli mode`, `dns families`, `tunnel protocol`, `registration license`) are kept
   in Tunelux's settings and applied to the service when you change them.
-- *All traffic, your own DNS* sends everything through WARP but leaves DNS to your system. If
-  systemd-resolved forces DNS over TLS for the whole system (a common NextDNS setup), the plain
-  *All traffic* mode can't connect ("DNS Lookup Failed": WARP points DNS at its local proxy, which
+- The two *All traffic* modes differ only in DNS: *WARP's DNS (1.1.1.1)* or *your own DNS*.
+  *All traffic, your own DNS* sends everything through WARP but leaves DNS to your system. If
+  systemd-resolved forces DNS over TLS for the whole system (a common NextDNS setup), *All traffic,
+  WARP's DNS* can't connect by itself ("DNS Lookup Failed": WARP points DNS at its local proxy, which
   doesn't speak TLS), so Tunelux picks this mode by default there. The mode chosen in Tunelux is
   applied every time WARP is turned on.
-- To use *All traffic (WARP)* with WARP's own DNS anyway, turn on *Let WARP use its own DNS*
-  (asks for your password once). The helper service then turns DNS over TLS off for the
-  `CloudflareWARP` interface only, and only while it exists; your system-wide setting (NextDNS)
-  is not changed, and WARP still sends the queries to Cloudflare encrypted.
+- To use *All traffic, WARP's DNS (1.1.1.1)* there anyway, just choose it: Tunelux explains what
+  changes and asks for your permission (your password, once). The helper service then turns DNS
+  over TLS off for the `CloudflareWARP` interface only, and only while it exists; your system-wide
+  setting (NextDNS) is not changed, and WARP still sends the queries to Cloudflare encrypted. The
+  permission is the file `/etc/tunelux/warp-dns`; it has no effect in the other modes.
 - Only the *All traffic* modes are full-tunnel VPNs, so only they turn the other VPNs off (with
   *One VPN at a time*). *Encrypted DNS only* and the *SOCKS5 proxy* (`127.0.0.1:40000`) leave the
   routes alone.

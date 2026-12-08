@@ -79,7 +79,7 @@ def zorunlu_dot() -> bool:
 
 
 # ---------- WARP'ın DNS'i, DNS over TLS zorunluyken ----------
-# Açıksa kök yetkili yardımcı servis (tunelux-tailscale-uyum) DNS over TLS'i yalnızca
+# "Tüm trafik, WARP'ın DNS'iyle" kipi seçilince bir kez izin istenir. Açıksa kök yetkili yardımcı servis (tunelux-tailscale-uyum) DNS over TLS'i yalnızca
 # CloudflareWARP arayüzünde, yalnızca o arayüz varken kapatır; sistemin geri kalanı ve
 # NextDNS ayarı değişmez. WARP sorguları Cloudflare'e yine şifreli (DoH) gönderir.
 DNS_ISARETI = Path("/etc/tunelux/warp-dns")
@@ -102,8 +102,6 @@ def dns_ayarla(acik: bool) -> None:
     if r.returncode != 0:
         cikti = (r.stderr or r.stdout).strip().splitlines()
         raise KomutHatasi(cikti[-1] if cikti else "pkexec failed")
-    if acik and ayarlar()["mod"] == "tunnel_only":
-        ayar_degistir(mod="warp")   # bu ayar zaten "tüm trafik (WARP)" kipi için
 
 
 def ayarlar() -> dict:

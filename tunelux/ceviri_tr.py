@@ -183,20 +183,24 @@ TR = {
         "Cloudflare'in ücretsiz VPN'i (1.1.1.1 + WARP), resmi istemcisiyle",
     "WARP settings": "WARP ayarları",
     "Mode": "Kip",
-    "All traffic (WARP)": "Tüm trafik (WARP)",
+    "All traffic, WARP's DNS (1.1.1.1)": "Tüm trafik, WARP'ın DNS'iyle (1.1.1.1)",
     "Encrypted DNS only (1.1.1.1)": "Yalnızca şifreli DNS (1.1.1.1)",
     "SOCKS5 proxy (127.0.0.1:{port})": "SOCKS5 vekil sunucu (127.0.0.1:{port})",
-    "All traffic, your own DNS": "Tüm trafik, kendi DNS'in",
-    "Your system forces DNS over TLS: turn on “Let WARP use its own DNS” in the WARP settings, or set Mode to "
+    "All traffic, your own DNS": "Tüm trafik, kendi DNS'inle",
+    "Your system forces DNS over TLS: choose the mode again and allow the DNS change, or use "
     "“All traffic, your own DNS”":
-        "Sisteminde DNS over TLS zorunlu: WARP ayarlarında “WARP kendi DNS'ini kullanabilsin”i aç ya da Kip'i "
-        "“Tüm trafik, kendi DNS'in” yap",
-    "Let WARP use its own DNS": "WARP kendi DNS'ini kullanabilsin",
-    "Your system forces DNS over TLS, which WARP's DNS can't use. This turns it off only on WARP's interface and "
-    "only while WARP is on; asks for your password once.":
-        "Sisteminde DNS over TLS zorunlu ve WARP'ın DNS'i bunu kullanamıyor. Bu ayar onu yalnızca WARP'ın "
-        "arayüzünde ve yalnızca WARP açıkken kapatır; parolan bir kez istenir.",
-    "WARP can now use its own DNS": "WARP artık kendi DNS'ini kullanabilir",
+        "Sisteminde DNS over TLS zorunlu: kipi yeniden seçip DNS değişikliğine izin ver ya da "
+        "“Tüm trafik, kendi DNS'inle” kipini kullan",
+    "Use WARP's DNS?": "WARP'ın DNS'i kullanılsın mı?",
+    "Your system forces DNS over TLS (for example for NextDNS), and WARP's DNS can't work with that. Tunelux will "
+    "turn it off only on WARP's own interface and only while WARP is on; your system-wide DNS setting is not "
+    "changed. While WARP is on, DNS goes to Cloudflare (encrypted) instead of your usual DNS. You'll be asked for "
+    "your password once.":
+        "Sisteminde DNS over TLS zorunlu (örneğin NextDNS için) ve WARP'ın DNS'i bununla çalışamıyor. Tunelux "
+        "bunu yalnızca WARP'ın kendi arayüzünde ve yalnızca WARP açıkken kapatacak; sistem geneli DNS ayarın "
+        "değişmez. WARP açıkken DNS her zamanki DNS'in yerine Cloudflare'e (şifreli) gider. Parolan bir kez "
+        "istenecek.",
+    "Allow": "İzin ver",
     "Cloudflare One Client": "Cloudflare One Client",
     "Cloudflare's own tray app, started when you log in. WARP works without it.":
         "Cloudflare'in kendi tepsi uygulaması, oturum açılınca başlar. WARP onsuz da çalışır.",

@@ -202,7 +202,7 @@ class WgSatiri(Adw.ExpanderRow):
 class WarpGrubu(Adw.PreferencesGroup):
     """Cloudflare WARP: install, set up (terms + registration), on/off and settings."""
 
-    KIP_ADLARI = {"warp": _("All traffic (WARP)"), "tunnel_only": _("All traffic, your own DNS"),
+    KIP_ADLARI = {"warp": _("All traffic, WARP's DNS (1.1.1.1)"), "tunnel_only": _("All traffic, your own DNS"),
                   "doh": _("Encrypted DNS only (1.1.1.1)"),
                   "proxy": _("SOCKS5 proxy (127.0.0.1:{port})")}
     AILE_ADLARI = {"off": _("Off"), "malware": _("Block malware"), "full": _("Block malware and adult content")}
@@ -237,19 +237,12 @@ class WarpGrubu(Adw.PreferencesGroup):
         self.protokol.set_subtitle(_("If WARP does not connect on your network, try the other one"))
         self.lisans = Adw.EntryRow(title=_("WARP+ license key"), show_apply_button=True)
         self.lisans.connect("apply", lambda *_a: self._lisans())
-        # DNS over TLS zorunluysa "Tüm trafik (WARP)" kipi için
-        self.dns = Adw.SwitchRow(
-            title=_("Let WARP use its own DNS"),
-            subtitle=_("Your system forces DNS over TLS, which WARP's DNS can't use. This turns it off only on "
-                       "WARP's interface and only while WARP is on; asks for your password once."),
-            active=warp.dns_ayari_acik(), visible=warp.zorunlu_dot() or warp.dns_ayari_acik())
-        self.dns.connect("notify::active", self._dns_degisti)
         self.istemci = Adw.SwitchRow(
             title=_("Cloudflare One Client"),
             subtitle=_("Cloudflare's own tray app, started when you log in. WARP works without it."),
             active=warp.istemci_acik(), visible=warp.istemci_kurulu())
         self.istemci.connect("notify::active", self._istemci_degisti)
-        for satir in (self.kip, self.dns, self.aile, self.protokol, self.lisans, self.istemci):
+        for satir in (self.kip, self.aile, self.protokol, self.lisans, self.istemci):
             self.ayarlar.add_row(satir)
         self.add(self.ayarlar)
 
@@ -292,8 +285,8 @@ class WarpGrubu(Adw.PreferencesGroup):
         elif d["durum"] == "hata":
             alt = _("Can't connect: {reason}").format(reason=d["neden"] or hata)
             if "DNS" in (d["neden"] or "") and d["mod"] == "warp" and warp.dns_sorunu_var():
-                alt += " · " + _("Your system forces DNS over TLS: turn on “Let WARP use its own DNS” "
-                                 "in the WARP settings, or set Mode to “All traffic, your own DNS”")
+                alt += " · " + _("Your system forces DNS over TLS: choose the mode again and allow the DNS change, "
+                                 "or use “All traffic, your own DNS”")
         else:
             alt = _("Disconnected")
         hazir = bool(d and d.get("hazir"))
@@ -401,30 +394,53 @@ class WarpGrubu(Adw.PreferencesGroup):
     def _ayar(self, ad: str, deger: str):
         if self._sessiz:
             return
+        if ad == "mod" and deger == "warp" and warp.dns_sorunu_var():
+            self._dns_izni_sor()
+            return
         arka_planda(lambda: warp.ayar_degistir(**{ad: deger}),
                     lambda _s: (self.pencere.bildir(_("Cloudflare WARP settings saved")), self.pencere.yenile()),
                     self._hata)
 
-    def _dns_degisti(self, satir, _p):
-        if self._sessiz:
-            return
-        acik = satir.get_active()
-        satir.set_sensitive(False)
+    def _kipi_geri_al(self):
+        self._sessiz = True
+        self.kip.set_selected(warp.KIPLER.index(warp.ayarlar()["mod"]))
+        self._sessiz = False
 
-        def bitti(_s):
-            satir.set_sensitive(True)
-            self._sessiz = True
-            self.kip.set_selected(warp.KIPLER.index(warp.ayarlar()["mod"]))   # açılınca kip "warp" olur
-            self._sessiz = False
-            self.pencere.bildir(_("WARP can now use its own DNS") if acik else _("Cloudflare WARP settings saved"))
+    def _dns_izni_sor(self):
+        """DNS over TLS zorunlu bir sistemde "Tüm trafik, WARP'ın DNS'iyle" seçilince."""
+        dlg = Adw.AlertDialog(
+            heading=_("Use WARP's DNS?"),
+            body=_("Your system forces DNS over TLS (for example for NextDNS), and WARP's DNS can't work with that. "
+                   "Tunelux will turn it off only on WARP's own interface and only while WARP is on; your "
+                   "system-wide DNS setting is not changed. While WARP is on, DNS goes to Cloudflare (encrypted) "
+                   "instead of your usual DNS. You'll be asked for your password once."))
+        dlg.add_response("vazgec", _("Cancel"))
+        dlg.add_response("izin", _("Allow"))
+        dlg.set_response_appearance("izin", Adw.ResponseAppearance.SUGGESTED)
+        dlg.set_close_response("vazgec")
 
-        def hata(e):
-            satir.set_sensitive(True)
-            self._sessiz = True
-            satir.set_active(not acik)
-            self._sessiz = False
-            self._hata(e)
-        arka_planda(lambda: warp.dns_ayarla(acik), bitti, hata)
+        def yanit(_d, r):
+            if r != "izin":
+                self._kipi_geri_al()
+                return
+            self.kip.set_sensitive(False)
+
+            def is_():
+                warp.dns_ayarla(True)
+                warp.ayar_degistir(mod="warp")
+
+            def bitti(_s):
+                self.kip.set_sensitive(True)
+                self.pencere.bildir(_("Cloudflare WARP settings saved"))
+                self.pencere.yenile()
+
+            def hata(e):
+                self.kip.set_sensitive(True)
+                self._kipi_geri_al()
+                self._hata(e)
+            arka_planda(is_, bitti, hata)
+        dlg.connect("response", yanit)
+        dlg.present(self.pencere)
 
     def _istemci_degisti(self, satir, _p):
         if self._sessiz:

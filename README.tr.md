@@ -144,15 +144,17 @@ servisi ve `warp-cli`) yapar, Tunelux onu `warp-cli` ile yönetir. Durumu sormak
   basınca çalıştırır; şartları hiçbir zaman kendi başına kabul etmez.
 - **Ayarlar** (`warp-cli mode`, `dns families`, `tunnel protocol`, `registration license`) Tunelux'un
   ayarlarında tutulur ve değiştirdiğinde servise uygulanır.
-- *Tüm trafik, kendi DNS'in* bütün trafiği WARP'tan geçirir ama DNS'i sistemine bırakır.
+- İki *Tüm trafik* kipi yalnızca DNS'te ayrılır: *WARP'ın DNS'iyle (1.1.1.1)* ya da *kendi DNS'inle*.
+  *Tüm trafik, kendi DNS'inle* bütün trafiği WARP'tan geçirir ama DNS'i sistemine bırakır.
   systemd-resolved DNS over TLS'i bütün sistem için zorunlu tutuyorsa (yaygın bir NextDNS kurulumu),
-  düz *Tüm trafik* kipi bağlanamaz ("DNS Lookup Failed": WARP DNS'i kendi yerel sunucusuna yönlendirir,
+  *Tüm trafik, WARP'ın DNS'iyle* kipi kendi başına bağlanamaz ("DNS Lookup Failed": WARP DNS'i kendi yerel sunucusuna yönlendirir,
   o da TLS konuşmaz); bu yüzden Tunelux orada varsayılan olarak bu kipi seçer. Tunelux'ta seçilen kip
   WARP her açıldığında uygulanır.
-- *Tüm trafik (WARP)* kipini yine de WARP'ın kendi DNS'iyle kullanmak için *WARP kendi DNS'ini
-  kullanabilsin*'i aç (parolan bir kez istenir). Yardımcı servis o zaman DNS over TLS'i yalnızca
-  `CloudflareWARP` arayüzünde ve yalnızca o arayüz varken kapatır; sistem geneli ayarın (NextDNS)
-  değişmez ve WARP sorguları Cloudflare'e yine şifreli gönderir.
+- Orada da *Tüm trafik, WARP'ın DNS'iyle (1.1.1.1)* kipini kullanmak için onu seçmen yeter: Tunelux
+  neyin değişeceğini anlatır ve izin ister (parolan, bir kez). Yardımcı servis o zaman DNS over TLS'i
+  yalnızca `CloudflareWARP` arayüzünde ve yalnızca o arayüz varken kapatır; sistem geneli ayarın
+  (NextDNS) değişmez ve WARP sorguları Cloudflare'e yine şifreli gönderir. İzin `/etc/tunelux/warp-dns`
+  dosyasıdır; diğer kiplerde bir etkisi yoktur.
 - Yalnızca *Tüm trafik* kipleri bütün trafiği tünele gönderen VPN'lerdir; bu yüzden (*Aynı anda tek
   VPN* açıksa) yalnızca onlar diğer VPN'leri kapatır. *Yalnızca şifreli DNS* ve *SOCKS5 vekil sunucu*
   (`127.0.0.1:40000`) yönlendirmeye dokunmaz.

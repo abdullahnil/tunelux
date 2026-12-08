@@ -77,8 +77,9 @@ systemctl daemon-reload >/dev/null 2>&1 || :
   on the command line (tunelux warp on|off|toggle); "one VPN at a time" includes it
 - Tailscale compatibility: the helper also allows tailscale0 through WARP's firewall
 - The WARP tunnel no longer counts as "a VPN outside Tunelux"
-- "Let WARP use its own DNS": with DNS over TLS forced system-wide, the helper turns it
-  off on WARP's interface only, while WARP is on, so "all traffic (WARP)" connects
+- With DNS over TLS forced system-wide, choosing "all traffic, WARP's DNS" asks for
+  permission once; the helper then turns DNS over TLS off on WARP's interface only, while
+  WARP is on, so it connects
 - A switch to stop Cloudflare's own tray app (Cloudflare One Client); WARP doesn't need it
 - Quit Tunelux (main menu, Ctrl+Q, tray menu, tunelux quit): closes the window and the
   tray icon in the background; VPNs stay as they are
