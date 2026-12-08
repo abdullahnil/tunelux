@@ -9,13 +9,44 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
 from . import dns, guncelle, islemler, ortak, tailscale, warp, windscribe, wireguard  # noqa: E402
-from .ceviri import DIL_ADLARI, _  # noqa: E402
+from .ceviri import DIL_ADLARI, _, _n  # noqa: E402
 from .ortak import KomutHatasi  # noqa: E402
 
 YENILEME_SN = 3
+
+# Güç düğmesi ve WS / WG / CF rozetleri. Renkler temadan gelir (vurgu rengi, metin rengi),
+# böylece açık/koyu temaya ve GNOME'un vurgu rengi seçimine uyar.
+CSS = """
+.tunelux-guc { min-width: 92px; min-height: 92px; padding: 0; }
+.tunelux-guc image { -gtk-icon-size: 38px; }
+.tunelux-guc.tunelux-acik { background-color: @accent_bg_color; color: @accent_fg_color; }
+.tunelux-guc.tunelux-acik:hover { background-color: mix(@accent_bg_color, @accent_fg_color, 0.1); }
+.tunelux-rozet { font-weight: bold; font-size: 0.8em; min-width: 26px; padding: 3px 6px;
+                 border-radius: 7px; background-color: alpha(currentColor, 0.1); }
+.tunelux-rozet.tunelux-acik { background-color: @accent_bg_color; color: @accent_fg_color; }
+/* WireGuard bağlantıları açılır satırın içinde açılır satırlardır: libadwaita'nın ok kuralı
+   dıştakinin açık durumunu da sayar, içtekilerin oku kapalıyken de yukarı bakar */
+row.expander row.expander:not(:checked) image.expander-row-arrow { -gtk-icon-transform: rotate(0.5turn); opacity: 0.55; }
+row.expander row.expander:checked image.expander-row-arrow { -gtk-icon-transform: rotate(0turn); opacity: 1; }
+"""
+_css_yuklu = False
+
+
+def css_yukle():
+    global _css_yuklu
+    if _css_yuklu:
+        return
+    saglayici = Gtk.CssProvider()
+    if hasattr(saglayici, "load_from_string"):
+        saglayici.load_from_string(CSS)
+    else:   # GTK 4.10 ve öncesi
+        saglayici.load_from_data(CSS, -1)
+    Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), saglayici,
+                                              Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    _css_yuklu = True
 
 
 def arka_planda(is_, bitince=None, hata=None):
@@ -199,8 +230,27 @@ class WgSatiri(Adw.ExpanderRow):
         soru.present(self.pencere)
 
 
-class WarpGrubu(Adw.PreferencesGroup):
-    """Cloudflare WARP: install, set up (terms + registration), on/off and settings."""
+def rozet(metin: str) -> Gtk.Label:
+    """Satırların başındaki WS / WG / CF etiketi; o VPN açıkken vurgu rengini alır."""
+    return Gtk.Label(label=metin, valign=Gtk.Align.CENTER, css_classes=["tunelux-rozet"])
+
+
+def acilabilir(satir: Adw.ExpanderRow, evet: bool):
+    """set_enable_expansion(True) satırı kendiliğinden açar; yalnızca durum değişince ve kapalı bırakarak."""
+    if satir.get_enable_expansion() != evet:
+        satir.set_enable_expansion(evet)
+        satir.set_expanded(False)
+
+
+def rozeti_isaretle(etiket: Gtk.Label, acik: bool):
+    if acik:
+        etiket.add_css_class("tunelux-acik")
+    else:
+        etiket.remove_css_class("tunelux-acik")
+
+
+class WarpSatiri(Adw.ExpanderRow):
+    """Cloudflare WARP: install, set up (terms + registration), on/off and, inside, the settings."""
 
     KIP_ADLARI = {"warp": _("All traffic, WARP's DNS (1.1.1.1)"), "tunnel_only": _("All traffic, your own DNS"),
                   "doh": _("Encrypted DNS only (1.1.1.1)"),
@@ -209,25 +259,23 @@ class WarpGrubu(Adw.PreferencesGroup):
     PROTOKOL_ADLARI = {"auto": _("Automatic"), "MASQUE": "MASQUE", "WireGuard": "WireGuard"}
 
     def __init__(self, pencere):
-        super().__init__(title="Cloudflare WARP",
-                         description=_("Cloudflare's free VPN (1.1.1.1 with WARP), through the official client"))
+        super().__init__(title="Cloudflare WARP", subtitle=_("Checking…"))
         self.pencere = pencere
+        self.rozet = rozet("CF")
+        self.add_prefix(self.rozet)
         self._sessiz = False
         self._bekliyor = False
         self._d = None
         self._hesap = None
 
-        self.satir = Adw.ActionRow(title=_("Cloudflare WARP"), subtitle=_("Checking…"))
         self.eylem = Gtk.Button(valign=Gtk.Align.CENTER, visible=False, css_classes=["suggested-action"])
         self.eylem.connect("clicked", lambda *_a: self._eylem())
-        self.satir.add_suffix(self.eylem)
+        self.add_suffix(self.eylem)
         self.anahtar = Gtk.Switch(valign=Gtk.Align.CENTER, sensitive=False, visible=False)
         self.anahtar.connect("notify::active", self._anahtar_degisti)
-        self.satir.add_suffix(self.anahtar)
-        self.add(self.satir)
+        self.add_suffix(self.anahtar)
 
         a = warp.ayarlar()
-        self.ayarlar = Adw.ExpanderRow(title=_("WARP settings"), visible=False)
         self.kip = self._secim(_("Mode"), warp.KIPLER,
                                [self.KIP_ADLARI[k].format(port=warp.VEKIL_PORTU) for k in warp.KIPLER], a["mod"], "mod")
         self.aile = self._secim(_("1.1.1.1 for Families"), warp.AILE,
@@ -243,8 +291,8 @@ class WarpGrubu(Adw.PreferencesGroup):
             active=warp.istemci_acik(), visible=warp.istemci_kurulu())
         self.istemci.connect("notify::active", self._istemci_degisti)
         for satir in (self.kip, self.aile, self.protokol, self.lisans, self.istemci):
-            self.ayarlar.add_row(satir)
-        self.add(self.ayarlar)
+            self.add_row(satir)
+        self.set_enable_expansion(False)
 
     def _secim(self, baslik, anahtarlar, adlar, secili, ayar_adi):
         satir = Adw.ComboRow(title=baslik, model=Gtk.StringList.new(adlar))
@@ -290,7 +338,8 @@ class WarpGrubu(Adw.PreferencesGroup):
         else:
             alt = _("Disconnected")
         hazir = bool(d and d.get("hazir"))
-        self.satir.set_subtitle(alt)
+        self.set_subtitle(alt)
+        rozeti_isaretle(self.rozet, hazir and d["durum"] == "bagli")
         self.eylem.set_label(eylem)
         self.eylem.set_visible(bool(eylem))
         self.eylem.set_sensitive(True)
@@ -299,7 +348,7 @@ class WarpGrubu(Adw.PreferencesGroup):
         self.anahtar.set_sensitive(hazir)
         self.anahtar.set_active(hazir and d["durum"] in warp.ACIK_DURUMLAR)
         self._sessiz = False
-        self.ayarlar.set_visible(hazir)
+        acilabilir(self, hazir)
         if hazir and self._hesap is None:
             self._hesap = ""
             arka_planda(warp.hesap, lambda h: (setattr(self, "_hesap", h), self.guncelle(self._d)), lambda e: None)
@@ -308,7 +357,7 @@ class WarpGrubu(Adw.PreferencesGroup):
         self._bekliyor = True
         self.eylem.set_sensitive(False)
         self.anahtar.set_sensitive(False)
-        self.satir.set_subtitle(metin)
+        self.set_subtitle(metin)
 
     def _serbest(self, *_a):
         self._bekliyor = False
@@ -464,6 +513,7 @@ class WarpGrubu(Adw.PreferencesGroup):
 class Pencere(Adw.ApplicationWindow):
     def __init__(self, uygulama):
         super().__init__(application=uygulama, title="Tunelux", default_width=480, default_height=720)
+        css_yukle()
         self._sessiz = False
         self._wg_satirlari: dict[str, WgSatiri] = {}
         self._yenileniyor = False
@@ -496,13 +546,28 @@ class Pencere(Adw.ApplicationWindow):
         govde.set_content(self.bildirimler)
         self.set_content(govde)
 
-        # ---------- Windscribe ----------
-        grup = Adw.PreferencesGroup(title="Windscribe",
-                                    description=_("Turns the official Windscribe app's VPN on and off"))
-        self.ws_grubu = grup
-        self.ws_uygulamasi = None
-        self._ws_ac_dugmesi()
-        self.ws_satiri = Adw.ActionRow(title=_("Windscribe VPN"), subtitle=_("Checking…"))
+        # ---------- durum: büyük güç düğmesi ----------
+        ust_grup = Adw.PreferencesGroup()
+        kutu = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, halign=Gtk.Align.CENTER,
+                       margin_top=6, margin_bottom=6)
+        self.guc = Gtk.Button(icon_name="system-shutdown-symbolic", halign=Gtk.Align.CENTER,
+                              css_classes=["circular", "tunelux-guc"], margin_bottom=8)
+        self.guc.connect("clicked", lambda *_a: self._guc_tiklandi())
+        self.durum_baslik = Gtk.Label(label=_("Checking…"), css_classes=["title-2"], wrap=True,
+                                      justify=Gtk.Justification.CENTER)
+        self.durum_alt = Gtk.Label(css_classes=["dim-label"], wrap=True, justify=Gtk.Justification.CENTER)
+        for w in (self.guc, self.durum_baslik, self.durum_alt):
+            kutu.append(w)
+        ust_grup.add(kutu)
+        sayfa.add(ust_grup)
+
+        # ---------- VPN'ler: WS / WG / CF ----------
+        vpn_grubu = Adw.PreferencesGroup()
+
+        # Windscribe
+        self.ws_satiri = Adw.ExpanderRow(title="Windscribe", subtitle=_("Checking…"))
+        self.ws_rozet = rozet("WS")
+        self.ws_satiri.add_prefix(self.ws_rozet)
         self.ws_kur = Gtk.Button(label=_("Install…"), valign=Gtk.Align.CENTER, visible=False,
                                  css_classes=["suggested-action"])
         self.ws_kur.connect("clicked", lambda *_a: self._windscribe_kurulum_sor())
@@ -510,31 +575,38 @@ class Pencere(Adw.ApplicationWindow):
         self.ws_anahtar = Gtk.Switch(valign=Gtk.Align.CENTER, sensitive=False)
         self.ws_anahtar.connect("notify::active", self._ws_anahtar)
         self.ws_satiri.add_suffix(self.ws_anahtar)
-        self.ws_satiri.set_activatable_widget(self.ws_anahtar)
-        grup.add(self.ws_satiri)
         self.konum_satiri = Adw.ComboRow(title=_("Location"), enable_search=True,
                                          model=Gtk.StringList.new([_("Last used")]))
         self.konum_satiri.set_expression(Gtk.PropertyExpression.new(Gtk.StringObject, None, "string"))
         self.konum_satiri.connect("notify::selected", self._konum_secildi)
-        grup.add(self.konum_satiri)
-        sayfa.add(grup)
+        self.ws_satiri.add_row(self.konum_satiri)
+        self.ws_uygulamasi = None
+        self._ws_ac_dugmesi()
+        vpn_grubu.add(self.ws_satiri)
 
-        # ---------- Cloudflare WARP ----------
-        self.warp_grubu = WarpGrubu(self)
-        sayfa.add(self.warp_grubu)
-
-        # ---------- WireGuard ----------
-        self.wg_grubu = Adw.PreferencesGroup(
-            title="WireGuard", description=_("Your own server or a provider's .conf files, with your choice of DNS"))
+        # WireGuard
+        self.wg_satiri = Adw.ExpanderRow(title="WireGuard", subtitle=_("Checking…"))
+        self.wg_rozet = rozet("WG")
+        self.wg_satiri.add_prefix(self.wg_rozet)
+        # sonradan eklenen sonek solda durur: anahtar oka bitişik kalsın diye önce o
+        self.wg_anahtar = Gtk.Switch(valign=Gtk.Align.CENTER, sensitive=False,
+                                     tooltip_text=_("Turns the last used connection on, or every connection off"))
+        self.wg_anahtar.connect("notify::active", self._wg_anahtar)
+        self.wg_satiri.add_suffix(self.wg_anahtar)
         ekle = Gtk.Button(icon_name="list-add-symbolic", tooltip_text=_("Import a .conf file"),
                           css_classes=["flat"], valign=Gtk.Align.CENTER)
         ekle.connect("clicked", lambda *_a: self._ice_aktar())
-        self.wg_grubu.set_header_suffix(ekle)
+        self.wg_satiri.add_suffix(ekle)
         self.wg_bos = Adw.ActionRow(title=_("No WireGuard connections yet"),
                                     subtitle=_("Import a .conf file from your VPN provider or your own server "
                                                "with the + button"))
-        self.wg_grubu.add(self.wg_bos)
-        sayfa.add(self.wg_grubu)
+        self.wg_satiri.add_row(self.wg_bos)
+        vpn_grubu.add(self.wg_satiri)
+
+        # Cloudflare WARP
+        self.warp_satiri = WarpSatiri(self)
+        vpn_grubu.add(self.warp_satiri)
+        sayfa.add(vpn_grubu)
 
         # ---------- Tailscale ----------
         grup = Adw.PreferencesGroup(title="Tailscale")
@@ -683,7 +755,9 @@ class Pencere(Adw.ApplicationWindow):
         arka_planda(topla, bitti, hata)
 
     def _goster(self, ws, wg, wg_hata, ts, uyum, wp, tam=False):
-        self.warp_grubu.guncelle(wp)
+        self.warp_satiri.guncelle(wp)
+        if ws is not None:
+            self._ws_son = ws
         adlar = sorted({d["ad"] for d in self._disari})
         if adlar:
             self.uyari.set_title(_("{vpn} is on outside Tunelux. Two VPNs at the same time can mix up "
@@ -698,7 +772,8 @@ class Pencere(Adw.ApplicationWindow):
                 if kurulu_degil and windscribe.kurulabilir() else _windscribe_alt_yazi(ws))
             self.ws_kur.set_visible(kurulu_degil and windscribe.kurulabilir())
             self.ws_anahtar.set_visible(not kurulu_degil)
-            self.konum_satiri.set_visible(not kurulu_degil)
+            acilabilir(self.ws_satiri, not kurulu_degil)
+            rozeti_isaretle(self.ws_rozet, ws.get("durum") == "bagli")
             # uygulama kapalıysa da açılabilir: bağlanma isteği uygulamayı başlatır
             kullanilir = ws.get("hata") == "not-running" or (ws.get("hazir") and ws.get("giris") == "Logged in")
             self.ws_anahtar.set_sensitive(bool(kullanilir))
@@ -714,17 +789,31 @@ class Pencere(Adw.ApplicationWindow):
         adlar = [b["ad"] for b in wg]
         if tam or adlar != list(self._wg_satirlari):
             for satir in self._wg_satirlari.values():
-                self.wg_grubu.remove(satir)
+                self.wg_satiri.remove(satir)
             self._wg_satirlari = {}
             for b in wg:
                 satir = WgSatiri(self, b)
                 self._wg_satirlari[b["ad"]] = satir
-                self.wg_grubu.add(satir)
+                self.wg_satiri.add_row(satir)
         else:
             for b in wg:
                 if self._wg_satirlari[b["ad"]].anahtar.get_sensitive():
                     self._wg_satirlari[b["ad"]].guncelle(b)
         self.wg_bos.set_visible(not wg)
+        acik_wg = [b["ad"] for b in wg if b["aktif"]]
+        if acik_wg:
+            self.wg_satiri.set_subtitle(_("Connected · {name}").format(name=", ".join(acik_wg)))
+        elif wg:
+            self.wg_satiri.set_subtitle(_n("{n} connection · off", "{n} connections · off", len(wg)).format(n=len(wg)))
+        else:
+            self.wg_satiri.set_subtitle(_("No connections yet"))
+        if not self._wg_bekliyor:
+            self._sessiz = True
+            self.wg_anahtar.set_sensitive(bool(wg))
+            self.wg_anahtar.set_active(bool(acik_wg))
+            self._sessiz = False
+        rozeti_isaretle(self.wg_rozet, bool(acik_wg))
+        self._durumu_goster(acik_wg, wp)
 
         # Tailscale
         if ts.get("hata") == "not-installed":
@@ -744,13 +833,96 @@ class Pencere(Adw.ApplicationWindow):
         self._sessiz = False
 
     _ws_bekliyor = False
+    _wg_bekliyor = False
+    _guc_bekliyor = False
+    _ws_son: dict | None = None
     _uyum_bekliyor = False
     _disari: list = []
+
+    # ---------- üstteki durum ve güç düğmesi ----------
+
+    def _durumu_goster(self, acik_wg: list[str], wp: dict | None):
+        """Hangi VPN açık: başlık, ayrıntı ve güç düğmesinin rengi."""
+        aciklar, baglaniyor = [], False
+        ws = self._ws_son or {}
+        if ws.get("durum") in ("bagli", "baglaniyor"):
+            aciklar.append(("Windscribe", ws.get("konum", "")))
+            baglaniyor |= ws["durum"] == "baglaniyor"
+        if wp and wp.get("hazir") and wp["durum"] in warp.ACIK_DURUMLAR:
+            aciklar.append(("Cloudflare WARP", WarpSatiri.KIP_ADLARI.get(wp["mod"], "").format(port=warp.VEKIL_PORTU)))
+            baglaniyor |= wp["durum"] != "bagli"
+        for ad in acik_wg:
+            aciklar.append(("WireGuard", ad))
+        if self._guc_bekliyor:
+            return
+        if not aciklar:
+            self.durum_baslik.set_label(_("No VPN is on"))
+            self.durum_alt.set_label(_("Press the button to turn the last used VPN on"))
+        else:
+            adlar = ", ".join(dict.fromkeys(ad for ad, _d in aciklar))
+            self.durum_baslik.set_label((_("Connecting… · {vpn}") if baglaniyor else _("Connected · {vpn}"))
+                                        .format(vpn=adlar))
+            self.durum_alt.set_label(" · ".join(d for _a, d in aciklar if d))
+        self._herhangi_acik = bool(aciklar)
+        if aciklar:
+            self.guc.add_css_class("tunelux-acik")
+        else:
+            self.guc.remove_css_class("tunelux-acik")
+        self.guc.set_tooltip_text(_("Turn every VPN off") if aciklar else _("Turn the last used VPN on"))
+
+    _herhangi_acik = False
+
+    def _guc_tiklandi(self):
+        acik = self._herhangi_acik
+        self._guc_bekliyor = True
+        self.guc.set_sensitive(False)
+        self.durum_baslik.set_label(_("Disconnecting…") if acik else _("Connecting…"))
+        self.durum_alt.set_label("")
+
+        def son(_x=None):
+            self._guc_bekliyor = False
+            self.guc.set_sensitive(True)
+            self.yenile(ws=True)
+            # Windscribe ve WARP bağlanma isteği beklemeden döner; birazdan yeniden bak
+            GLib.timeout_add_seconds(3, lambda: (self.yenile(ws=True), GLib.SOURCE_REMOVE)[1])
+
+        def hata(e):
+            son()
+            self.bildir(e)
+        arka_planda(islemler.hepsini_kapat if acik else islemler.son_kullanilani_ac, son, hata)
+
+    # ---------- WireGuard (başlıktaki anahtar) ----------
+
+    def _wg_anahtar(self, anahtar, _p):
+        if self._sessiz:
+            return
+        acik = anahtar.get_active()
+        self._wg_bekliyor = True
+        anahtar.set_sensitive(False)
+        self.wg_satiri.set_subtitle(_("Connecting…") if acik else _("Disconnecting…"))
+
+        def is_():
+            if acik:
+                islemler.wg_degistir()
+            else:
+                for b in wireguard.baglantilar():
+                    if b["aktif"]:
+                        islemler.wg_kapat(b["ad"])
+
+        def son(_x=None):
+            self._wg_bekliyor = False
+            anahtar.set_sensitive(True)
+            self.yenile(ws=True)
+
+        def hata(e):
+            son()
+            self.bildir(e)
+        arka_planda(is_, son, hata)
 
     # ---------- Windscribe ----------
 
     def _ws_ac_dugmesi(self):
-        """Windscribe kuruluysa grup başlığına "Windscribe'ı aç" düğmesi (kurulumdan sonra da çağrılır)."""
+        """Windscribe kuruluysa satırın içine "Windscribe'ı aç" (kurulumdan sonra da çağrılır)."""
         if self.ws_uygulamasi:
             return
         try:
@@ -758,10 +930,13 @@ class Pencere(Adw.ApplicationWindow):
         except TypeError:   # yeni PyGObject, dosya yoksa None yerine hata verir
             self.ws_uygulamasi = None
         if self.ws_uygulamasi:
-            ac = Gtk.Button(label=_("Open Windscribe"), css_classes=["flat"], valign=Gtk.Align.CENTER,
-                            tooltip_text=_("Open the Windscribe app for its settings, favourites and account"))
+            satir = Adw.ActionRow(title=_("Windscribe app"),
+                                  subtitle=_("Open the Windscribe app for its settings, favourites and account"))
+            ac = Gtk.Button(label=_("Open Windscribe"), valign=Gtk.Align.CENTER)
             ac.connect("clicked", lambda *_a: self._windscribe_ac())
-            self.ws_grubu.set_header_suffix(ac)
+            satir.add_suffix(ac)
+            satir.set_activatable_widget(ac)
+            self.ws_satiri.add_row(satir)
 
     def _windscribe_kurulum_sor(self):
         dlg = Adw.AlertDialog(

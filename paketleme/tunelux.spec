@@ -65,6 +65,13 @@ systemctl daemon-reload >/dev/null 2>&1 || :
 /usr/share/gnome-shell/extensions/tunelux@abdullahnil.github.io/
 
 %changelog
+* Tue Dec 08 2026 abdullahnil - 0.8.0-1
+- New main window: a big power button with the status on top (what is on, its location
+  or mode), then one card with Windscribe, WireGuard and Cloudflare WARP as rows that
+  open for their settings; each row has its own switch and a WS / WG / CF badge that
+  lights up while it is on. Colours come from the GTK theme and the accent colour
+- WireGuard row: one switch for the last used connection (or all off), + to import
+
 * Tue Dec 08 2026 abdullahnil - 0.7.0-1
 - Cloudflare WARP, all from the window: install Cloudflare's official client from its
   package repository (Fedora/RHEL, Debian/Ubuntu), accept Cloudflare's terms in a dialog

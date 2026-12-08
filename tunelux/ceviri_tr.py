@@ -26,8 +26,6 @@ TR = {
     "none": "yok",
 
     # Windscribe
-    "Turns the official Windscribe app's VPN on and off": "Resmi Windscribe uygulamasının VPN'ini açıp kapatır",
-    "Windscribe VPN": "Windscribe VPN",
     "Windscribe is not installed": "Windscribe kurulu değil",
     "The Windscribe app is closed · turning this on starts it":
         "Windscribe uygulaması kapalı · açarsan uygulama da başlar",
@@ -42,8 +40,6 @@ TR = {
     "Windscribe: {message}": "Windscribe: {message}",
 
     # WireGuard
-    "Your own server or a provider's .conf files, with your choice of DNS":
-        "Kendi sunucun ya da bir sağlayıcının .conf dosyaları, istediğin DNS ile",
     "Import a .conf file": ".conf dosyası içe aktar",
     "No WireGuard connections yet": "Henüz WireGuard bağlantısı yok",
     "Import a .conf file from your VPN provider or your own server with the + button":
@@ -178,10 +174,6 @@ TR = {
     "Hide this icon": "Bu simgeyi gizle",
 
     # Cloudflare WARP
-    "Cloudflare WARP": "Cloudflare WARP",
-    "Cloudflare's free VPN (1.1.1.1 with WARP), through the official client":
-        "Cloudflare'in ücretsiz VPN'i (1.1.1.1 + WARP), resmi istemcisiyle",
-    "WARP settings": "WARP ayarları",
     "Mode": "Kip",
     "All traffic, WARP's DNS (1.1.1.1)": "Tüm trafik, WARP'ın DNS'iyle (1.1.1.1)",
     "Encrypted DNS only (1.1.1.1)": "Yalnızca şifreli DNS (1.1.1.1)",
@@ -268,4 +260,19 @@ TR = {
     "Windscribe is installed. Open it once and log in.": "Windscribe kuruldu. Bir kez açıp giriş yap.",
     "Downloading and installing… (you'll be asked for your password)":
         "İndiriliyor ve kuruluyor… (parolan istenecek)",
+
+    # ana sayfa
+    "No VPN is on": "Hiçbir VPN açık değil",
+    "Press the button to turn the last used VPN on": "Son kullanılan VPN'i açmak için düğmeye bas",
+    "Connected · {vpn}": "Bağlı · {vpn}",
+    "Connecting… · {vpn}": "Bağlanıyor… · {vpn}",
+    "Turn every VPN off": "Bütün VPN'leri kapat",
+    "Turn the last used VPN on": "Son kullanılan VPN'i aç",
+    "Turns the last used connection on, or every connection off":
+        "Son kullanılan bağlantıyı açar ya da bütün bağlantıları kapatır",
+    "Connected · {name}": "Bağlı · {name}",
+    "{n} connection · off": "{n} bağlantı · kapalı",
+    "{n} connections · off": "{n} bağlantı · kapalı",
+    "No connections yet": "Henüz bağlantı yok",
+    "Windscribe app": "Windscribe uygulaması",
 }

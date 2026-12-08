@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-SURUM = "0.7.0"
+SURUM = "0.8.0"
 UYGULAMA_KIMLIGI = "io.github.abdullahnil.Tunelux"
 UYUM_SERVISI = "tunelux-tailscale-uyum.service"
 EKLENTI = "tunelux@abdullahnil.github.io"   # GNOME Shell üst çubuk göstergesi
