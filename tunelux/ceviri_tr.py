@@ -116,7 +116,7 @@ TR = {
     "Top bar look": "Üst çubuk görünümü",
     "For the GNOME top bar indicator": "GNOME üst çubuk göstergesi için",
     "Simple icons": "Sade simgeler",
-    "Text (WS, WG)": "Yazı (WS, WG)",
+    "Text (WS, WG, CF)": "Yazı (WS, WG, CF)",
     "Single icon (menu on click)": "Tek simge (tıklayınca menü)",
     "Top bar position": "Üst çubuktaki yeri",
     "Where the indicator sits in the GNOME top bar": "Göstergenin GNOME üst çubuğunda duracağı yer",
@@ -275,4 +275,12 @@ TR = {
     "{n} connections · off": "{n} bağlantı · kapalı",
     "No connections yet": "Henüz bağlantı yok",
     "Windscribe app": "Windscribe uygulaması",
+
+    # üst çubuktaki VPN'ler
+    "Top bar VPNs": "Üst çubuktaki VPN'ler",
+    "Which VPNs the top bar pill shows": "Üst çubuk kapsülünde hangi VPN'ler görünsün",
+    "All (WS, WG, CF)": "Hepsi (WS, WG, CF)",
+    "Favourite pair: WS + WG": "Favori ikili: WS + WG",
+    "Favourite pair: WS + CF": "Favori ikili: WS + CF",
+    "Favourite pair: WG + CF": "Favori ikili: WG + CF",
 }

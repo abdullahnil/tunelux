@@ -102,7 +102,9 @@ h1 .grad{background:linear-gradient(90deg,var(--blue),#3f86e8 40%,var(--teal) 75
 .pill{display:flex;gap:2px;padding:2px;border-radius:99px;background:rgba(255,255,255,.09)}
 .pill button{border:0;background:transparent;color:rgba(255,255,255,.78);height:24px;min-width:34px;padding:0 9px;border-radius:99px;cursor:pointer;display:grid;place-items:center;font:700 11px Inter,sans-serif;transition:background .15s,color .15s}
 .pill button:hover{background:rgba(255,255,255,.15);color:#fff}
-.pill button.on{background:#3584e4;color:#fff}
+.pill button.on{color:#fff}
+.pill button[data-p=guc].on{background:#26a269}.pill button[data-p=ws].on{background:#813d9c}
+.pill button[data-p=wg].on{background:#8b1e33}.pill button[data-p=cf].on{background:#e66100}
 .pill button svg{width:14px;height:14px}
 .pill-hint{display:flex;justify-content:space-between;gap:10px;margin:10px 4px 14px;font-size:13px;color:var(--muted)}
 .pill-hint b{color:var(--fg);font-weight:600}
@@ -250,6 +252,7 @@ footer .links a{color:var(--muted)}
   <symbol id="i-dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
   <!-- the same generic symbols as the GNOME indicator (filled shapes, 16 px grid) -->
   <symbol id="i-wind" viewBox="0 0 16 16" fill="currentColor"><rect x="1.2" y="3.8" width="9" height="1.6" rx="0.8"/><path d="M10 5.4A2.8 2.8 0 1 0 7.37 3.56L8.87 3.01A1.2 1.2 0 1 1 10 3.8Z"/><rect x="1.2" y="7.2" width="11" height="1.6" rx="0.8"/><path d="M12 7.2A2.8 2.8 0 1 1 9.37 9.04L10.87 9.59A1.2 1.2 0 1 0 12 8.8Z"/><rect x="1.2" y="10.6" width="6" height="1.6" rx="0.8"/><path d="M7 10.6A2.4 2.4 0 1 1 4.74 12.18L6.25 12.73A.8.8 0 1 0 7 12.2Z"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 16 16" fill="currentColor"><path d="M4.2 13A3.2 3.2 0 0 1 3.6 6.66 4.6 4.6 0 0 1 12.42 5.6 3.7 3.7 0 0 1 11.9 13Z"/></symbol>
   <symbol id="i-guard" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M8 .8 2 3v4.6c0 3.7 2.6 6.4 6 7.6 3.4-1.2 6-3.9 6-7.6V3zm0 1.7 4.4 1.6v3.5c0 2.8-1.9 4.9-4.4 5.9-2.5-1-4.4-3.1-4.4-5.9V4.1z"/><circle cx="8" cy="6.6" r="1.5"/><rect x="7.3" y="7.4" width="1.4" height="3.6" rx=".6"/></symbol>
   <symbol id="i-power" viewBox="0 0 16 16" fill="currentColor"><path d="M11.94 3.757A6.4 6.4 0 1 1 4.06 3.757L5.106 5.096A4.7 4.7 0 1 0 10.894 5.096Z"/><rect x="7.15" y=".8" width="1.7" height="7.4" rx=".85"/></symbol>
   <symbol id="i-tunnel" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M1 15V8a7 7 0 0 1 14 0v7h-2V8a5 5 0 0 0-10 0v7z"/><rect x="1" y="14" width="14" height="1.6" rx=".8"/><path fill-rule="evenodd" d="M8 5.2a2 2 0 0 0-2 2v1H5.3v4.6h5.4V8.2H10v-1a2 2 0 0 0-2-2zm0 1.1a.9.9 0 0 1 .9.9v1H7.1v-1a.9.9 0 0 1 .9-.9z"/></symbol>
@@ -306,9 +309,10 @@ footer .links a{color:var(--muted)}
       <div class="topbar" role="group" aria-label="GNOME top bar">
         <span class="ws-dots"><i></i><i></i><i></i></span>
         <span class="pill" id="pill">
+          <button data-p="guc" class="on" aria-label="Power"><svg><use href="#i-power"/></svg></button>
           <button data-p="ws" aria-label="Windscribe"><svg><use href="#i-wind"/></svg></button>
-          <button data-p="guc" aria-label="Power"><svg><use href="#i-power"/></svg></button>
           <button data-p="wg" class="on" aria-label="WireGuard"><svg><use href="#i-guard"/></svg></button>
+          <button data-p="cf" aria-label="Cloudflare WARP"><svg><use href="#i-cloud"/></svg></button>
         </span>
         <span class="sys"><svg><use href="#i-net"/></svg><svg><use href="#i-vol"/></svg><svg><use href="#i-bat"/></svg></span>
       </div>
@@ -373,7 +377,7 @@ footer .links a{color:var(--muted)}
       <p class="sub" data-i18n="f.sub">Gündelik kullanımda karşılaşılan VPN dertlerinin her biri için bir çözüm.</p>
     </div>
     <div class="features">
-      <div class="feat reveal"><div class="ic c-b"><svg><use href="#i-power"/></svg></div><h3 data-i18n="f1.t">Üst çubukta kapsül</h3><p data-i18n="f1.p">Sol tıkla doğrudan aç/kapat, sağ tıkla bütün bağlantıların menüsü. Açık olan VPN mavi görünür.</p></div>
+      <div class="feat reveal"><div class="ic c-b"><svg><use href="#i-power"/></svg></div><h3 data-i18n="f1.t">Üst çubukta kapsül</h3><p data-i18n="f1.p">Sol tıkla doğrudan aç/kapat, sağ tıkla bütün bağlantıların menüsü. Açıkken güç yeşil, WS mor, WG bordo, CF turuncu; istersen yalnızca favori iki VPN'in.</p></div>
       <div class="feat reveal"><div class="ic c-t"><svg><use href="#i-pos"/></svg></div><h3 data-i18n="f2.t">Üç görünüm, üç konum</h3><p data-i18n="f2.p">Sade simgeler, WS/WG yazısı ya da tek tünel simgesi; üst çubuğun solunda, ortasında ya da sağında. Değişiklik anında geçerli.</p></div>
       <div class="feat reveal"><div class="ic c-a"><svg><use href="#i-game"/></svg></div><h3 data-i18n="f3.t">Oyunları yavaşlatmaz</h3><p data-i18n="f3.p">Eklentide zamanlayıcı yok: durum NetworkManager'ın bildirimlerinden gelir, komut yalnızca sen tıklayınca çalışır.</p></div>
       <div class="feat reveal"><div class="ic c-b"><svg><use href="#i-one"/></svg></div><h3 data-i18n="f4.t">Aynı anda tek VPN</h3><p data-i18n="f4.p">Birini açınca diğerleri kapanır; iki tünel yönlendirmede birbiriyle kavga etmez.</p></div>
@@ -558,7 +562,7 @@ const EN = {
   "m3.p":"Your Tailscale devices stay reachable while a VPN is on.",
   "m3.l1":"Remote desktop, SSH and file sharing keep working","m3.l2":"Only Tailscale traffic skips the VPN","m3.l3":"Windscribe's kill switch stays on",
   "f.eyebrow":"Features","f.title":"Small, but thought through.","f.sub":"An answer to each VPN annoyance you run into day to day.",
-  "f1.t":"A pill in the top bar","f1.p":"Left click to switch directly, right click for a menu with every connection. The VPN that is on is blue.",
+  "f1.t":"A pill in the top bar","f1.p":"Left click to switch directly, right click for a menu with every connection. While on: power green, WS purple, WG burgundy, CF orange; or just your favourite two VPNs.",
   "f2.t":"Three looks, three places","f2.p":"Simple icons, WS/WG text or a single tunnel icon; on the left, in the center or on the right of the top bar. Changes apply at once.",
   "f3.t":"Never slows your games","f3.p":"The extension has no timers: the state comes from NetworkManager's signals, and commands run only when you click.",
   "f4.t":"One VPN at a time","f4.p":"Turning one on turns the others off, so two tunnels never fight over the routes.",
@@ -625,28 +629,30 @@ function applyLang(l){
   pillPaint();
 }
 
-// the top bar pill demo: left WS, power, right WG; one VPN at a time
-const pill = {ws: false, wg: true, last: "wg"};
+// the top bar pill demo: power, WS, WG, CF; one VPN at a time
+const pill = {ws: false, wg: true, cf: false, last: "wg"};
+const pillVpns = ["ws", "wg", "cf"];
 const pillState = document.getElementById("pillState");
 function pillPaint(){
   if (!pillState) return;
-  const on = pill.ws || pill.wg;
+  const on = pillVpns.some(v => pill[v]);
   document.querySelectorAll("#pill button").forEach(b => {
     const p = b.dataset.p;
     b.classList.toggle("on", p === "guc" ? on : pill[p]);
   });
   pillState.textContent = pill.ws ? "Windscribe — Amsterdam"
     : pill.wg ? "WireGuard — home-server"
+    : pill.cf ? "Cloudflare WARP"
     : (lang === "en" ? "No VPN is on" : "Açık VPN yok");
 }
 document.querySelectorAll("#pill button").forEach(b => b.addEventListener("click", () => {
   const p = b.dataset.p;
   if (p === "guc") {
-    if (pill.ws || pill.wg) { pill.ws = pill.wg = false; }
+    if (pillVpns.some(v => pill[v])) { pillVpns.forEach(v => { pill[v] = false; }); }
     else { pill[pill.last] = true; }
   } else {
     const was = pill[p];
-    pill.ws = pill.wg = false;
+    pillVpns.forEach(v => { pill[v] = false; });
     pill[p] = !was;
     if (!was) pill.last = p;
   }

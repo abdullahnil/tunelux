@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: MIT
-// Tunelux top bar indicator: a pill with three parts.
+// Tunelux top bar indicator: a pill.
 //
-//   [ WS ][ ⏻ ][ WG ][ CF ]
+//   [ ⏻ ][ WS ][ WG ][ CF ]   "hepsi" (all): every VPN that is set up
+//   [ ⏻ ][ WS ][ WG ]         a favourite pair: ws-wg, ws-cf or wg-cf (Preferences → Top bar VPNs)
 //   left click WS  → Windscribe on/off
 //   left click WG  → WireGuard on/off (the last connection used)
 //   left click CF  → Cloudflare WARP on/off (shown once WARP is set up)
 //   left click ⏻   → everything off; when everything is off, the last used VPN on
 //   right click    → the full menu
+//
+// While on: ⏻ green, WS purple, WG burgundy, CF orange (stylesheet.css).
 //
 // The "tek" look is the original single tunnel icon (a lock while a VPN is on); there
 // any click opens the menu.
@@ -135,8 +138,8 @@ class TuneluxGosterge extends PanelMenu.Button {
 
         this._kapsul = new St.BoxLayout({style_class: 'tunelux-kapsul', y_align: Clutter.ActorAlign.CENTER});
         this._icerik.add_child(this._kapsul);
-        this._ws = this._parca('tunelux-ws', _('Windscribe on/off'), () => this._calistir(['windscribe', 'toggle']));
         this._guc = this._parca('tunelux-guc', '', () => this._calistir(this._herhangi ? ['off'] : ['on']));
+        this._ws = this._parca('tunelux-ws', _('Windscribe on/off'), () => this._calistir(['windscribe', 'toggle']));
         this._wg = this._parca('tunelux-wg', _('WireGuard on/off'), () => this._calistir(['wg', 'toggle']));
         this._cf = this._parca('tunelux-cf', _('Cloudflare WARP on/off'), () => this._calistir(['warp', 'toggle']));
         this._guc.set_child(new St.Icon({gicon: this._simge('tunelux-guc'), style_class: 'system-status-icon'}));
@@ -230,10 +233,13 @@ class TuneluxGosterge extends PanelMenu.Button {
         const yeni = ayarOku();
         const gorunum = yeni.panel_gorunum !== this._ayar.panel_gorunum;
         const konum = (yeni.panel_konum ?? 'sag') !== (this._ayar.panel_konum ?? 'sag');
+        const vpnler = yeni.panel_vpnler !== this._ayar.panel_vpnler;
         this._ayar = yeni;
         DIL = dilSec(yeni);
         if (gorunum)
             this._gorunumuKur();
+        if (vpnler)
+            this._durumuGuncelle();
         if (konum)
             this._eklenti.konumuDegistir();   // göstergeyi yeni bölümde yeniden kurar
     }
@@ -253,9 +259,12 @@ class TuneluxGosterge extends PanelMenu.Button {
         this._herhangi = wsAcik || wgAcik || cfAcik;
         this._tekSimge.gicon = this._simge(this._herhangi ? 'tunelux-acik' : 'tunelux-kapali');
 
-        this._ws.visible = this._wsKurulu;
-        this._wg.visible = wgVar;
-        this._cf.visible = cfVar;
+        // Tercihler → Üst çubuktaki VPN'ler: "hepsi" ya da favori ikili ("ws-wg", "ws-cf", "wg-cf")
+        const secim = ['ws-wg', 'ws-cf', 'wg-cf'].includes(this._ayar.panel_vpnler)
+            ? this._ayar.panel_vpnler.split('-') : ['ws', 'wg', 'cf'];
+        this._ws.visible = this._wsKurulu && secim.includes('ws');
+        this._wg.visible = wgVar && secim.includes('wg');
+        this._cf.visible = cfVar && secim.includes('cf');
         for (const [dugme, acik] of [[this._ws, wsAcik], [this._wg, wgAcik], [this._cf, cfAcik], [this._guc, this._herhangi]]) {
             if (acik)
                 dugme.add_style_class_name('tunelux-acik');

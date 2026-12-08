@@ -1130,11 +1130,16 @@ class Uygulama(Adw.Application):
         guncel = Adw.SwitchRow(title=_("Check for updates"),
                                subtitle=_("Once a day; you get a notification when a new version is out"),
                                active=ayar.get("guncelleme_kontrol", True))
-        gorunumler = [("simge", _("Simple icons")), ("yazi", _("Text (WS, WG)")),
+        gorunumler = [("simge", _("Simple icons")), ("yazi", _("Text (WS, WG, CF)")),
                       ("tek", _("Single icon (menu on click)"))]
         panel = Adw.ComboRow(title=_("Top bar look"), subtitle=_("For the GNOME top bar indicator"),
                              model=Gtk.StringList.new([ad for _k, ad in gorunumler]))
         panel.set_selected(next((i for i, (k, _a) in enumerate(gorunumler) if k == ayar.get("panel_gorunum")), 0))
+        vpn_secenekleri = [("hepsi", _("All (WS, WG, CF)")), ("ws-wg", _("Favourite pair: WS + WG")),
+                           ("ws-cf", _("Favourite pair: WS + CF")), ("wg-cf", _("Favourite pair: WG + CF"))]
+        vpnler = Adw.ComboRow(title=_("Top bar VPNs"), subtitle=_("Which VPNs the top bar pill shows"),
+                              model=Gtk.StringList.new([ad for _k, ad in vpn_secenekleri]))
+        vpnler.set_selected(next((i for i, (k, _a) in enumerate(vpn_secenekleri) if k == ayar.get("panel_vpnler")), 0))
         konumlar = [("sol", _("Left")), ("orta", _("Center")), ("sag", _("Right"))]
         konum = Adw.ComboRow(title=_("Top bar position"), subtitle=_("Where the indicator sits in the GNOME top bar"),
                              model=Gtk.StringList.new([ad for _k, ad in konumlar]))
@@ -1150,6 +1155,7 @@ class Uygulama(Adw.Application):
             a["guncelleme_kontrol"] = guncel.get_active()
             a["dil"] = DIL_ADLARI[dil.get_selected()][0]
             a["panel_gorunum"] = gorunumler[panel.get_selected()][0]
+            a["panel_vpnler"] = vpn_secenekleri[vpnler.get_selected()][0]
             a["panel_konum"] = konumlar[konum.get_selected()][0]
             ortak.ayar_yaz(a)
             if a["tepsi"]:
@@ -1160,8 +1166,10 @@ class Uygulama(Adw.Application):
             grup.add(satir)
         dil.connect("notify::selected", kaydet)
         panel.connect("notify::selected", kaydet)
+        vpnler.connect("notify::selected", kaydet)
         konum.connect("notify::selected", kaydet)
         grup.add(panel)
+        grup.add(vpnler)
         grup.add(konum)
         grup.add(dil)
         sayfa.add(grup)

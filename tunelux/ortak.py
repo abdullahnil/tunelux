@@ -28,6 +28,7 @@ VARSAYILAN_AYAR = {
     "son_wg": "",           # dash'teki "WireGuard aç/kapat" kısayolunun kullanacağı bağlantı
     "son_vpn": "",          # "windscribe" | "wg" | "warp": güç düğmesi her şey kapalıyken bunu açar
     "panel_konum": "sag",   # üst çubukta yeri: "sol" | "orta" | "sag"
+    "panel_vpnler": "hepsi",   # üst çubuk kapsülü: "hepsi" ya da favori ikili "ws-wg" | "ws-cf" | "wg-cf"
     "panel_gorunum": "simge",  # üst çubuk: "simge" (kapsül, sade simgeler) | "yazi" (kapsül, WS/WG) | "tek" (tek simge)
     "warp": {},             # {"mod": "warp"|"doh"|"proxy", "aile": "off"|"malware"|"full", "protokol": "auto"|"MASQUE"|"WireGuard"}
     "wg": {},               # bağlantı adı → {"dns": seçim, "nextdns": profil, "ozel": "1.1.1.1 ...", "dot": bool}

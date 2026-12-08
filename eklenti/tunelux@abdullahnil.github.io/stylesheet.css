@@ -1,4 +1,4 @@
-/* Tunelux top bar pill: [ WS ][ ⏻ ][ WG ][ CF ] */
+/* Tunelux top bar pill: [ ⏻ ][ WS ][ WG ][ CF ] */
 
 .tunelux-kapsul {
     spacing: 2px;
@@ -23,15 +23,17 @@
     background-color: rgba(255, 255, 255, 0.22);
 }
 
-/* the VPN that is on, and the power button while any VPN is on */
-.tunelux-parca.tunelux-acik {
-    background-color: #3584e4;
-    color: #ffffff;
-}
-
-.tunelux-parca.tunelux-acik:hover {
-    background-color: #4a91e8;
-}
+/* the VPN that is on, and the power button while any VPN is on:
+   power green, Windscribe purple, WireGuard burgundy, Cloudflare WARP orange */
+.tunelux-parca.tunelux-acik { color: #ffffff; }
+.tunelux-guc.tunelux-acik { background-color: #26a269; }
+.tunelux-guc.tunelux-acik:hover { background-color: #2ec27e; }
+.tunelux-ws.tunelux-acik { background-color: #813d9c; }
+.tunelux-ws.tunelux-acik:hover { background-color: #9141ac; }
+.tunelux-wg.tunelux-acik { background-color: #8b1e33; }
+.tunelux-wg.tunelux-acik:hover { background-color: #a3283f; }
+.tunelux-cf.tunelux-acik { background-color: #e66100; }
+.tunelux-cf.tunelux-acik:hover { background-color: #f37f1f; }
 
 .tunelux-parca .system-status-icon {
     icon-size: 14px;

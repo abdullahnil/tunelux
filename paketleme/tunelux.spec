@@ -71,6 +71,9 @@ systemctl daemon-reload >/dev/null 2>&1 || :
   open for their settings; each row has its own switch and a WS / WG / CF badge that
   lights up while it is on. Colours come from the GTK theme and the accent colour
 - WireGuard row: one switch for the last used connection (or all off), + to import
+- Top bar pill: the power button moved to the left, [ ⏻ ][ WS ][ WG ][ CF ]; while on the
+  power button is green, WS purple, WG burgundy, CF orange. It shows every VPN, or only a
+  favourite pair (Preferences → Top bar VPNs: WS + WG, WS + CF, WG + CF)
 
 * Tue Dec 08 2026 abdullahnil - 0.7.0-1
 - Cloudflare WARP, all from the window: install Cloudflare's official client from its
