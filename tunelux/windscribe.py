@@ -8,8 +8,10 @@ user has just pressed a button: closing Windscribe keeps it closed.
 
 import json
 import os
+import platform
 import shutil
 import subprocess
+from pathlib import Path
 
 from . import ortak
 from .ortak import KomutHatasi, calistir
@@ -127,3 +129,29 @@ def konumlar() -> list[dict]:
         KONUM_ONBELLEGI.parent.mkdir(parents=True, exist_ok=True)
         KONUM_ONBELLEGI.write_text(json.dumps(sonuc, ensure_ascii=False), encoding="utf-8")
     return sonuc
+
+
+# ---------- kurulum (Windscribe'ın kendi GitHub sürümlerinden, kurulum/windscribe.sh) ----------
+
+def kurulabilir() -> bool:
+    """kurulum/windscribe.sh bu sistemde çalışır mı (paket yöneticisi ve işlemci)."""
+    mimari = platform.machine()
+    if mimari not in ("x86_64", "aarch64", "arm64"):
+        return False
+    try:
+        alanlar = dict(s.split("=", 1) for s in Path("/etc/os-release").read_text().splitlines() if "=" in s)
+    except OSError:
+        return False
+    kimlik = (alanlar.get("ID", "") + " " + alanlar.get("ID_LIKE", "")).replace('"', "").split()
+    if shutil.which("dnf") and {"fedora", "rhel", "centos"} & set(kimlik):
+        return True
+    if shutil.which("zypper") and {"suse", "opensuse"} & set(kimlik):
+        return True
+    if shutil.which("apt-get") and {"debian", "ubuntu"} & set(kimlik):
+        return True
+    return bool(shutil.which("pacman") and "arch" in kimlik and mimari == "x86_64")
+
+
+def kur() -> None:
+    """Resmi Windscribe uygulamasını indirir, SHA-256'sını denetler ve kurar (parola istenir)."""
+    ortak.kurulum_betigi("windscribe")

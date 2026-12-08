@@ -305,25 +305,6 @@ def istemci_ayarla(acik: bool) -> None:
 
 # ---------- kurulum (Cloudflare'in kendi paket deposundan) ----------
 
-_RPM_DEPO = "https://pkg.cloudflareclient.com/cloudflare-warp-ascii.repo"
-_ANAHTAR = "https://pkg.cloudflareclient.com/pubkey.gpg"
-_APT_ANAHTARLIK = "/usr/share/keyrings/cloudflare-warp-archive-keyring.gpg"
-
-# pkexec ile root olarak çalışır; tek değişken $1 (Debian/Ubuntu sürüm kod adı), aşağıda denetlenir
-_KUR_RPM = f"""set -e
-curl -fsSL {_RPM_DEPO} -o /etc/yum.repos.d/cloudflare-warp.repo
-dnf install -y cloudflare-warp
-systemctl enable --now {SERVIS}
-"""
-_KUR_APT = f"""set -e
-curl -fsSL {_ANAHTAR} | gpg --yes --dearmor --output {_APT_ANAHTARLIK}
-echo "deb [signed-by={_APT_ANAHTARLIK}] https://pkg.cloudflareclient.com/ $1 main" > /etc/apt/sources.list.d/cloudflare-client.list
-apt-get update
-DEBIAN_FRONTEND=noninteractive apt-get install -y cloudflare-warp
-systemctl enable --now {SERVIS}
-"""
-
-
 def _os_release() -> dict:
     alanlar = {}
     try:
@@ -350,26 +331,10 @@ def kurulum_yolu() -> str:
 
 
 def kur() -> None:
-    """İstemciyi Cloudflare'in deposundan kurar ve servisi başlatır (yönetici parolası istenir)."""
-    yol = kurulum_yolu()
-    if yol == "rpm":
-        komut = ["pkexec", "sh", "-c", _KUR_RPM]
-    elif yol == "apt":
-        os_ = _os_release()
-        kod = os_.get("UBUNTU_CODENAME") or os_.get("VERSION_CODENAME", "")
-        if not re.fullmatch(r"[a-z]+", kod):
-            raise KomutHatasi("unknown Debian/Ubuntu release")
-        if not (shutil.which("curl") and shutil.which("gpg")):
-            raise KomutHatasi("curl and gpg are needed")
-        komut = ["pkexec", "sh", "-c", _KUR_APT, "sh", kod]
-    else:
+    """İstemciyi Cloudflare'in deposundan kurar ve servisi başlatır (kurulum/warp.sh, parola istenir)."""
+    if kurulum_yolu() not in ("rpm", "apt"):
         raise KomutHatasi("unsupported")
-    r = subprocess.run(komut, capture_output=True, text=True, timeout=900)
-    if r.returncode == 126:
-        raise KomutHatasi("cancelled")
-    if r.returncode != 0:
-        cikti = (r.stderr or r.stdout).strip().splitlines()
-        raise KomutHatasi(cikti[-1] if cikti else "the package manager reported an error")
+    ortak.kurulum_betigi("warp")
 
 
 def servisi_baslat() -> None:

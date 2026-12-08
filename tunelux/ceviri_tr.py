@@ -254,4 +254,18 @@ TR = {
     "Cloudflare WARP settings saved": "Cloudflare WARP ayarları kaydedildi",
     "Cloudflare WARP is connecting…": "Cloudflare WARP bağlanıyor…",
     "Cloudflare WARP is off": "Cloudflare WARP kapalı",
+
+    # Windscribe kurulumu
+    "Not installed · Tunelux can install the official Windscribe app":
+        "Kurulu değil · Tunelux resmi Windscribe uygulamasını kurabilir",
+    "Install Windscribe?": "Windscribe kurulsun mu?",
+    "The official Windscribe app is downloaded from Windscribe's own GitHub releases, checked against its SHA-256 "
+    "and installed with your package manager. You'll be asked for your password. Afterwards, open Windscribe once "
+    "and log in (a free account is enough).":
+        "Resmi Windscribe uygulaması Windscribe'ın kendi GitHub sürümlerinden indirilir, SHA-256'sı denetlenir ve "
+        "paket yöneticinle kurulur. Parolan istenecek. Sonra Windscribe'ı bir kez açıp giriş yap (ücretsiz hesap "
+        "yeter).",
+    "Windscribe is installed. Open it once and log in.": "Windscribe kuruldu. Bir kez açıp giriş yap.",
+    "Downloading and installing… (you'll be asked for your password)":
+        "İndiriliyor ve kuruluyor… (parolan istenecek)",
 }

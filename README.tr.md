@@ -23,7 +23,7 @@
 
 | | |
 |---|---|
-| **Windscribe** | Resmi Windscribe uygulamasının VPN'ini açıp kapatır ve konum seçer. Uygulamanın yerine geçmez: onunla birlikte gelen `windscribe-cli` aracıyla uygulamayı yönetir, böylece Windscribe'ın firewall'ı, ROBERT ve ayarları çalışmaya devam eder. |
+| **Windscribe** | Resmi Windscribe uygulamasının VPN'ini açıp kapatır ve konum seçer. Henüz kurulu değil mi? *Kur…* resmi uygulamayı Windscribe'ın kendi GitHub sürümlerinden indirir, SHA-256'sını denetler ve paket yöneticinle kurar. Uygulamanın yerine geçmez: onunla birlikte gelen `windscribe-cli` aracıyla uygulamayı yönetir, böylece Windscribe'ın firewall'ı, ROBERT ve ayarları çalışmaya devam eder. |
 | **Cloudflare WARP** | Cloudflare'in ücretsiz VPN'i (1.1.1.1 + WARP), resmi istemcisiyle ve hepsi pencereden: Tunelux istemciyi Cloudflare'in kendi paket deposundan kurar (Fedora/RHEL, Debian/Ubuntu), Cloudflare'in şartlarını bir pencerede sen kabul edersin ve bilgisayar kaydedilir. Sonra bir aç/kapa düğmesi ve ayarlar: tüm trafik (WARP'ın DNS'iyle ya da NextDNS gibi kendi DNS'inle), yalnızca şifreli DNS (1.1.1.1) ya da yerel SOCKS5 vekil sunucu; 1.1.1.1 for Families (zararlı yazılımları ya da zararlı yazılımları ve yetişkin içeriği engelle); tünel protokolü (MASQUE ya da WireGuard); WARP+ lisans anahtarı. |
 | **WireGuard** | `.conf` dosyalarını (kendi sunucun, Windscribe/Mullvad/Proton yapılandırma üreticileri, AmneziaVPN'in WireGuard dışa aktarımı) NetworkManager'a ekler. Her bağlantının bir aç/kapa düğmesi ve DNS seçimi olur. |
 | **DNS** | Bağlantı dosyasındaki, Cloudflare, Quad9, Google, AdGuard, Mullvad, NextDNS (profil kimliğinle) ya da kendi sunucuların; istersen DNS over TLS ile şifreli. Kayıtlı `.conf` dosyasındaki `DNS =` satırı da buna göre yeniden yazılır, yani dışa aktarılan dosya her zaman kullanılanla aynıdır. |
@@ -111,6 +111,7 @@ Ekran görüntülerinde örnek veriler var (belgeler için ayrılmış IP aralı
 - NetworkManager (WireGuard desteği içinde, `wireguard-tools` gerekmez)
 - Bağlantıya özel DNS için systemd-resolved (Fedora ve Ubuntu'da varsayılan)
 - Windscribe için: resmi [Windscribe uygulaması](https://windscribe.com/download), oturum açık ve çalışır durumda
+  (Tunelux kurabilir: Fedora/RHEL, openSUSE, Debian/Ubuntu, Arch)
 - Cloudflare WARP için: önceden bir şey gerekmez; Tunelux, Cloudflare'in `cloudflare-warp` paketini kurar
   (Arch'ta AUR'dan `cloudflare-warp-bin` paketini kur)
 - Tailscale için: [Tailscale](https://tailscale.com/download)
@@ -161,6 +162,22 @@ servisi ve `warp-cli`) yapar, Tunelux onu `warp-cli` ile yönetir. Durumu sormak
 - `cloudflare-warp` paketi Cloudflare'in kendi tepsi uygulamasını (*Cloudflare One Client*) da ekler. WARP
   ona ihtiyaç duymaz (bağlantıyı `warp-svc` kurar); WARP ayarlarındaki *Cloudflare One Client*
   anahtarı onu durdurur ve oturum açılınca başlamasını engeller (yalnızca senin kullanıcın için).
+
+### Kurulum betikleri
+
+*Kur…* düğmeleri iki küçük betiği root olarak (`pkexec` ile) çalıştırır; betikler
+`tunelux/kurulum/` klasöründedir ve tek başlarına da çalışır, örneğin Tunelux'un olmadığı bir
+bilgisayarda:
+
+```sh
+sudo sh tunelux/kurulum/windscribe.sh   # resmi Windscribe uygulaması, github.com/Windscribe/Desktop-App'ten
+sudo sh tunelux/kurulum/warp.sh         # Cloudflare WARP, Cloudflare'in paket deposundan
+```
+
+`windscribe.sh` son sürümden sistemine uyan paketi seçer (Fedora/RHEL ve openSUSE `.rpm`,
+Debian/Ubuntu `.deb`, Arch `.pkg.tar.zst`; x86_64 ve arm64) ve yalnızca GitHub'ın verdiği SHA-256
+ile eşleşirse kurar. `warp.sh` `pkg.cloudflareclient.com` deposunu ekler (dnf ya da apt, Cloudflare'in
+imza anahtarıyla), böylece WARP sisteminle birlikte güncellenir.
 
 ### WireGuard ve DNS
 

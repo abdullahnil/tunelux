@@ -499,16 +499,14 @@ class Pencere(Adw.ApplicationWindow):
         # ---------- Windscribe ----------
         grup = Adw.PreferencesGroup(title="Windscribe",
                                     description=_("Turns the official Windscribe app's VPN on and off"))
-        try:
-            self.ws_uygulamasi = Gio.DesktopAppInfo.new("windscribe.desktop")
-        except TypeError:   # yeni PyGObject, dosya yoksa None yerine hata verir
-            self.ws_uygulamasi = None
-        if self.ws_uygulamasi:
-            ac = Gtk.Button(label=_("Open Windscribe"), css_classes=["flat"], valign=Gtk.Align.CENTER,
-                            tooltip_text=_("Open the Windscribe app for its settings, favourites and account"))
-            ac.connect("clicked", lambda *_a: self._windscribe_ac())
-            grup.set_header_suffix(ac)
+        self.ws_grubu = grup
+        self.ws_uygulamasi = None
+        self._ws_ac_dugmesi()
         self.ws_satiri = Adw.ActionRow(title=_("Windscribe VPN"), subtitle=_("Checking…"))
+        self.ws_kur = Gtk.Button(label=_("Install…"), valign=Gtk.Align.CENTER, visible=False,
+                                 css_classes=["suggested-action"])
+        self.ws_kur.connect("clicked", lambda *_a: self._windscribe_kurulum_sor())
+        self.ws_satiri.add_suffix(self.ws_kur)
         self.ws_anahtar = Gtk.Switch(valign=Gtk.Align.CENTER, sensitive=False)
         self.ws_anahtar.connect("notify::active", self._ws_anahtar)
         self.ws_satiri.add_suffix(self.ws_anahtar)
@@ -694,7 +692,13 @@ class Pencere(Adw.ApplicationWindow):
         # Windscribe (ws None ise bu turda sorulmadı: son bilinen durum kalır)
         if ws is not None and not self._ws_bekliyor:
             self._sessiz = True
-            self.ws_satiri.set_subtitle(_windscribe_alt_yazi(ws))
+            kurulu_degil = ws.get("hata") == "not-installed"
+            self.ws_satiri.set_subtitle(
+                _("Not installed · Tunelux can install the official Windscribe app")
+                if kurulu_degil and windscribe.kurulabilir() else _windscribe_alt_yazi(ws))
+            self.ws_kur.set_visible(kurulu_degil and windscribe.kurulabilir())
+            self.ws_anahtar.set_visible(not kurulu_degil)
+            self.konum_satiri.set_visible(not kurulu_degil)
             # uygulama kapalıysa da açılabilir: bağlanma isteği uygulamayı başlatır
             kullanilir = ws.get("hata") == "not-running" or (ws.get("hazir") and ws.get("giris") == "Logged in")
             self.ws_anahtar.set_sensitive(bool(kullanilir))
@@ -744,6 +748,57 @@ class Pencere(Adw.ApplicationWindow):
     _disari: list = []
 
     # ---------- Windscribe ----------
+
+    def _ws_ac_dugmesi(self):
+        """Windscribe kuruluysa grup başlığına "Windscribe'ı aç" düğmesi (kurulumdan sonra da çağrılır)."""
+        if self.ws_uygulamasi:
+            return
+        try:
+            self.ws_uygulamasi = Gio.DesktopAppInfo.new("windscribe.desktop")
+        except TypeError:   # yeni PyGObject, dosya yoksa None yerine hata verir
+            self.ws_uygulamasi = None
+        if self.ws_uygulamasi:
+            ac = Gtk.Button(label=_("Open Windscribe"), css_classes=["flat"], valign=Gtk.Align.CENTER,
+                            tooltip_text=_("Open the Windscribe app for its settings, favourites and account"))
+            ac.connect("clicked", lambda *_a: self._windscribe_ac())
+            self.ws_grubu.set_header_suffix(ac)
+
+    def _windscribe_kurulum_sor(self):
+        dlg = Adw.AlertDialog(
+            heading=_("Install Windscribe?"),
+            body=_("The official Windscribe app is downloaded from Windscribe's own GitHub releases, checked "
+                   "against its SHA-256 and installed with your package manager. You'll be asked for your "
+                   "password. Afterwards, open Windscribe once and log in (a free account is enough)."))
+        dlg.add_response("vazgec", _("Cancel"))
+        dlg.add_response("kur", _("Install"))
+        dlg.set_response_appearance("kur", Adw.ResponseAppearance.SUGGESTED)
+        dlg.set_default_response("kur")
+        dlg.set_close_response("vazgec")
+
+        def bitti(_s):
+            self._ws_bekliyor = False
+            self.ws_kur.set_sensitive(True)
+            self._ws_ac_dugmesi()
+            self.bildir(_("Windscribe is installed. Open it once and log in."))
+            self.yenile(ws=True)
+            self._konumlari_yukle()
+
+        def hata(e):
+            self._ws_bekliyor = False
+            self.ws_kur.set_sensitive(True)
+            mesaj = _("Cancelled") if str(e) == "cancelled" else str(e)
+            self.bildir(_("Windscribe: {message}").format(message=mesaj))
+            self.yenile(ws=True)
+
+        def yanit(_d, r):
+            if r != "kur":
+                return
+            self._ws_bekliyor = True
+            self.ws_kur.set_sensitive(False)
+            self.ws_satiri.set_subtitle(_("Downloading and installing… (you'll be asked for your password)"))
+            arka_planda(windscribe.kur, bitti, hata)
+        dlg.connect("response", yanit)
+        dlg.present(self)
 
     def _windscribe_ac(self):
         try:

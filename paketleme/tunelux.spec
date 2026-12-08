@@ -81,6 +81,9 @@ systemctl daemon-reload >/dev/null 2>&1 || :
   permission once; the helper then turns DNS over TLS off on WARP's interface only, while
   WARP is on, so it connects
 - A switch to stop Cloudflare's own tray app (Cloudflare One Client); WARP doesn't need it
+- One-click install for Windscribe too: the official app from Windscribe's GitHub
+  releases, checked against its SHA-256 (tunelux/kurulum/windscribe.sh; warp.sh for WARP;
+  both also work on their own with sudo)
 - Quit Tunelux (main menu, Ctrl+Q, tray menu, tunelux quit): closes the window and the
   tray icon in the background; VPNs stay as they are
 

@@ -108,3 +108,25 @@ def eklenti_acik() -> bool:
 
 def var_mi(program: str) -> bool:
     return shutil.which(program) is not None
+
+
+KURULUM_KLASORU = Path(__file__).resolve().parent / "kurulum"
+
+
+def kurulum_betigi(ad: str) -> None:
+    """kurulum/<ad>.sh betiğini yönetici olarak çalıştırır (pkexec parola ister).
+
+    Betiklerin çıkış kodları: 1 root değil, 2 sistem desteklenmiyor, 3 indirme/denetim
+    başarısız, 4 paket yöneticisi hata verdi. KomutHatasi'nın iletisi betiğin son satırıdır;
+    pkexec'te vazgeçilirse ileti "cancelled" olur.
+    """
+    betik = KURULUM_KLASORU / f"{ad}.sh"
+    try:
+        r = subprocess.run(["pkexec", "sh", str(betik)], capture_output=True, text=True, timeout=1800)
+    except subprocess.TimeoutExpired:
+        raise KomutHatasi("timed out") from None
+    if r.returncode in (126, 127) and not r.stderr.strip():
+        raise KomutHatasi("cancelled")
+    if r.returncode != 0:
+        satirlar = [s for s in (r.stderr or r.stdout).strip().splitlines() if s.strip()]
+        raise KomutHatasi(satirlar[-1] if satirlar else f"{ad}.sh exited with {r.returncode}")

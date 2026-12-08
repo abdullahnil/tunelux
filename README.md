@@ -23,7 +23,7 @@
 
 | | |
 |---|---|
-| **Windscribe** | Turns the official Windscribe app's VPN on and off and picks the location. Tunelux does not replace the app: it drives it through `windscribe-cli`, which ships with it, so Windscribe's firewall, ROBERT and settings keep working. |
+| **Windscribe** | Turns the official Windscribe app's VPN on and off and picks the location. Not installed yet? *Install…* downloads the official app from Windscribe's own GitHub releases, checks its SHA-256 and installs it with your package manager. Tunelux does not replace the app: it drives it through `windscribe-cli`, which ships with it, so Windscribe's firewall, ROBERT and settings keep working. |
 | **Cloudflare WARP** | Cloudflare's free VPN (1.1.1.1 with WARP) through its official client, and all of it from the window: Tunelux installs the client from Cloudflare's own package repository (Fedora/RHEL, Debian/Ubuntu), you accept Cloudflare's terms in a dialog and the computer is registered. Then an on/off switch and the settings: all traffic (with WARP's DNS, or with your own DNS such as NextDNS), encrypted DNS only (1.1.1.1) or a local SOCKS5 proxy; 1.1.1.1 for Families (block malware, or malware and adult content); the tunnel protocol (MASQUE or WireGuard); a WARP+ license key. |
 | **WireGuard** | Imports `.conf` files (your own server, Windscribe/Mullvad/Proton config generators, AmneziaVPN's WireGuard export) into NetworkManager. Each connection gets an on/off switch and a DNS choice. |
 | **DNS** | From the connection file, Cloudflare, Quad9, Google, AdGuard, Mullvad, NextDNS (with your profile ID) or your own servers, optionally encrypted with DNS over TLS. The `DNS =` line of the saved `.conf` file is rewritten to match, so an exported file always reflects what is in use. |
@@ -112,6 +112,7 @@ The screenshots use sample data (documentation IP ranges, example connection nam
 - NetworkManager (WireGuard support is built in, no `wireguard-tools` needed)
 - systemd-resolved for per-connection DNS (default on Fedora and Ubuntu)
 - For Windscribe: the official [Windscribe app](https://windscribe.com/download), logged in and running
+  (Tunelux can install it: Fedora/RHEL, openSUSE, Debian/Ubuntu, Arch)
 - For Cloudflare WARP: nothing beforehand; Tunelux installs Cloudflare's `cloudflare-warp` package
   (on Arch, install `cloudflare-warp-bin` from the AUR)
 - For Tailscale: [Tailscale](https://tailscale.com/download)
@@ -162,6 +163,21 @@ local call to the service, so it costs nothing and starts nothing.
 - The `cloudflare-warp` package also adds Cloudflare's own tray app (*Cloudflare One Client*). WARP
   doesn't need it (the connection is made by `warp-svc`); the *Cloudflare One Client* switch in the
   WARP settings stops it and keeps it from starting at login, for your user only.
+
+### Install scripts
+
+The *Install…* buttons run two small scripts as root (with `pkexec`); they live in
+`tunelux/kurulum/` and also work on their own, for example on a machine without Tunelux:
+
+```sh
+sudo sh tunelux/kurulum/windscribe.sh   # official Windscribe app, from github.com/Windscribe/Desktop-App
+sudo sh tunelux/kurulum/warp.sh         # Cloudflare WARP, from Cloudflare's package repository
+```
+
+`windscribe.sh` picks the package for your system (Fedora/RHEL and openSUSE `.rpm`, Debian/Ubuntu
+`.deb`, Arch `.pkg.tar.zst`; x86_64 and arm64) from the latest release and installs it only if
+it matches the SHA-256 GitHub lists for it. `warp.sh` adds `pkg.cloudflareclient.com` (dnf or apt,
+with Cloudflare's signing key) so WARP is updated with your system.
 
 ### WireGuard and DNS
 
