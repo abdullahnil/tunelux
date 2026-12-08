@@ -1,6 +1,6 @@
 # Maintainer: abdullahnil <https://github.com/abdullahnil>
 pkgname=tunelux
-pkgver=0.10.0
+pkgver=0.11.0
 pkgrel=1
 pkgdesc="VPN switchboard: Windscribe and Cloudflare WARP on/off, WireGuard with your choice of DNS, Tailscale side by side"
 arch=('any')
@@ -16,7 +16,7 @@ optdepends=('libayatana-appindicator: top bar icon outside GNOME'
 makedepends=()
 install=tunelux.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('c5b396bebb091cea748aec660546ad2e0db6a65f5190debced1936dd9f717b1e')
+sha256sums=('58b259b03d976daec4ad6cea3bfbc01917bfb0235d19c20c8550ab39282f4fd1')
 
 package() {
     cd "$pkgname-$pkgver"
