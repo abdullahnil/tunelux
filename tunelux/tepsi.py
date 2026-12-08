@@ -28,7 +28,7 @@ except (ValueError, ImportError):
     except (ValueError, ImportError):
         AppIndicator = None
 
-from . import islemler, ortak, windscribe  # noqa: E402
+from . import islemler, kayit, ortak, windscribe  # noqa: E402
 from .ceviri import _  # noqa: E402
 
 KAPALI_SIMGE = ortak.UYGULAMA_KIMLIGI + "-symbolic"
@@ -121,6 +121,7 @@ class Tepsi:
             self.menu.remove(cocuk)
 
         acik_olan = ""
+        bolumler = {k: [] for k in kayit.KIMLIKLER}   # menüdeki sıra: ana sayfadaki sıra
         if ws is not None:
             if ws["durum"] in ("bagli", "baglaniyor"):
                 acik_olan = f"Windscribe · {ws['konum']}"
@@ -129,7 +130,7 @@ class Tepsi:
             oge.set_sensitive((ws["hazir"] or ws["hata"] == "not-running") and not self._mesgul)
             oge.connect("toggled", lambda o: self._calistir(
                 islemler.windscribe_ac if o.get_active() else islemler.windscribe_kapat))
-            self.menu.append(oge)
+            bolumler["ws"].append(oge)
         if wp is not None and wp["hazir"]:
             if wp["durum"] in ("bagli", "baglaniyor"):
                 acik_olan = acik_olan or "Cloudflare WARP"
@@ -138,7 +139,7 @@ class Tepsi:
             oge.set_sensitive(not self._mesgul)
             oge.connect("toggled", lambda o: self._calistir(
                 islemler.warp_ac if o.get_active() else islemler.warp_kapat))
-            self.menu.append(oge)
+            bolumler["cf"].append(oge)
         for b in wg:
             if b["aktif"]:
                 acik_olan = acik_olan or f"WireGuard · {b['ad']}"
@@ -147,7 +148,10 @@ class Tepsi:
             oge.set_sensitive(not self._mesgul)
             oge.connect("toggled", lambda o, ad=b["ad"]: self._calistir(
                 (lambda: islemler.wg_ac(ad)) if o.get_active() else (lambda: islemler.wg_kapat(ad))))
-            self.menu.append(oge)
+            bolumler["wg"].append(oge)
+        for kimlik in kayit.sira():
+            for oge in bolumler[kimlik]:
+                self.menu.append(oge)
         if ws is None and not wg and not (wp and wp["hazir"]):
             self.menu.append(Gtk.MenuItem(label=_("No VPN connections yet"), sensitive=False))
 

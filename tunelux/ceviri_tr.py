@@ -277,10 +277,10 @@ TR = {
     "Windscribe app": "Windscribe uygulaması",
 
     # üst çubuktaki VPN'ler
-    "Top bar VPNs": "Üst çubuktaki VPN'ler",
-    "Which VPNs the top bar pill shows": "Üst çubuk kapsülünde hangi VPN'ler görünsün",
-    "All (WS, WG, CF)": "Hepsi (WS, WG, CF)",
-    "Favourite pair: WS + WG": "Favori ikili: WS + WG",
-    "Favourite pair: WS + CF": "Favori ikili: WS + CF",
-    "Favourite pair: WG + CF": "Favori ikili: WG + CF",
+
+    # VPN sırası
+    "Drag to change the order (or Alt+↑ / Alt+↓)": "Sırayı değiştirmek için sürükle (ya da Alt+↑ / Alt+↓)",
+    "VPNs in the top bar": "Üst çubukta kaç VPN",
+    "In the order of the main page; the first ones that are set up": "Ana sayfadaki sırayla, kurulu olanlardan ilkleri",
+    "All": "Hepsi",
 }

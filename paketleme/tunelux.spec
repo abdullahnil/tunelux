@@ -72,8 +72,12 @@ systemctl daemon-reload >/dev/null 2>&1 || :
   lights up while it is on. Colours come from the GTK theme and the accent colour
 - WireGuard row: one switch for the last used connection (or all off), + to import
 - Top bar pill: the power button moved to the left, [ ⏻ ][ WS ][ WG ][ CF ]; while on the
-  power button is green, WS purple, WG burgundy, CF orange. It shows every VPN, or only a
-  favourite pair (Preferences → Top bar VPNs: WS + WG, WS + CF, WG + CF)
+  power button is green, WS purple, WG burgundy, CF orange
+- Reorder the VPNs on the main page (drag the ≡ handle, or Alt+↑ / Alt+↓); the top bar pill,
+  its menu and the tray menu follow the same order. Preferences → "VPNs in the top bar"
+  shows only the first N (all by default)
+- The VPNs are slots in one list (tunelux/kayit.py and YUVALAR in the extension), with
+  room for up to seven, so new VPNs can be added later
 
 * Tue Dec 08 2026 abdullahnil - 0.7.0-1
 - Cloudflare WARP, all from the window: install Cloudflare's official client from its

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Tunelux top bar indicator: a pill.
 //
-//   [ ⏻ ][ WS ][ WG ][ CF ]   "hepsi" (all): every VPN that is set up
-//   [ ⏻ ][ WS ][ WG ]         a favourite pair: ws-wg, ws-cf or wg-cf (Preferences → Top bar VPNs)
+//   [ ⏻ ][ WS ][ WG ][ CF ]   the VPN slots (YUVALAR) in the order set on the app's main page;
+//                             Preferences → "VPNs in the top bar" shows only the first N
 //   left click WS  → Windscribe on/off
 //   left click WG  → WireGuard on/off (the last connection used)
 //   left click CF  → Cloudflare WARP on/off (shown once WARP is set up)
@@ -48,6 +48,26 @@ const TR = {
     'Turn the last used VPN on': 'Son kullanılan VPN’i aç',
     'Update available: Tunelux %s': 'Güncelleme var: Tunelux %s',
 };
+
+// VPN yuvaları: tunelux/kayit.py ile aynı kimlikler. Yeni bir VPN için buraya bir kayıt,
+// stylesheet.css'e rengi (.tunelux-<kimlik>.tunelux-acik) ve icons/'a simgesi eklenir.
+const YUVALAR = {
+    ws: {yazi: 'WS', simge: 'tunelux-windscribe', ipucu: 'Windscribe on/off', komut: ['windscribe', 'toggle']},
+    wg: {yazi: 'WG', simge: 'tunelux-wireguard', ipucu: 'WireGuard on/off', komut: ['wg', 'toggle']},
+    cf: {yazi: 'CF', simge: 'tunelux-warp', ipucu: 'Cloudflare WARP on/off', komut: ['warp', 'toggle']},
+};
+
+// Kullanıcının sırası (ayar.json → vpn_sirasi); bilinmeyenler atılır, eksikler sona eklenir
+function siraOku(ayar) {
+    const sira = (Array.isArray(ayar.vpn_sirasi) ? ayar.vpn_sirasi : [])
+        .filter((k, i, a) => k in YUVALAR && a.indexOf(k) === i);
+    return [...sira, ...Object.keys(YUVALAR).filter(k => !sira.includes(k))];
+}
+
+// Kapsülde en fazla kaç VPN (ayar.json → panel_sayi; 0 ya da yoksa hepsi)
+function panelSayisi(ayar) {
+    return Number.isInteger(ayar.panel_sayi) && ayar.panel_sayi > 0 ? ayar.panel_sayi : Infinity;
+}
 
 const AYAR_YOLU = GLib.build_filenamev([GLib.get_user_config_dir(), 'tunelux', 'ayar.json']);
 
@@ -139,13 +159,14 @@ class TuneluxGosterge extends PanelMenu.Button {
         this._kapsul = new St.BoxLayout({style_class: 'tunelux-kapsul', y_align: Clutter.ActorAlign.CENTER});
         this._icerik.add_child(this._kapsul);
         this._guc = this._parca('tunelux-guc', '', () => this._calistir(this._herhangi ? ['off'] : ['on']));
-        this._ws = this._parca('tunelux-ws', _('Windscribe on/off'), () => this._calistir(['windscribe', 'toggle']));
-        this._wg = this._parca('tunelux-wg', _('WireGuard on/off'), () => this._calistir(['wg', 'toggle']));
-        this._cf = this._parca('tunelux-cf', _('Cloudflare WARP on/off'), () => this._calistir(['warp', 'toggle']));
+        this._parcalar = {};
+        for (const [kimlik, y] of Object.entries(YUVALAR))
+            this._parcalar[kimlik] = this._parca(`tunelux-${kimlik}`, _(y.ipucu), () => this._calistir(y.komut));
         this._guc.set_child(new St.Icon({gicon: this._simge('tunelux-guc'), style_class: 'system-status-icon'}));
 
         this._ayar = ayarOku();
         this._gorunumuKur();
+        this._siralamayiKur();
         this._wsKurulu = windscribeKurulu();
         this._herhangi = false;
 
@@ -221,11 +242,19 @@ class TuneluxGosterge extends PanelMenu.Button {
             this._sagTik.set_enabled(!this._tek);
         }
         const yazi = this._ayar.panel_gorunum === 'yazi';
-        for (const [dugme, metin, simge] of [[this._ws, 'WS', 'tunelux-windscribe'], [this._wg, 'WG', 'tunelux-wireguard'],
-            [this._cf, 'CF', 'tunelux-warp']]) {
-            dugme.set_child(yazi
-                ? new St.Label({text: metin, style_class: 'tunelux-yazi', y_align: Clutter.ActorAlign.CENTER})
-                : new St.Icon({gicon: this._simge(simge), style_class: 'system-status-icon'}));
+        for (const [kimlik, y] of Object.entries(YUVALAR)) {
+            this._parcalar[kimlik].set_child(yazi
+                ? new St.Label({text: y.yazi, style_class: 'tunelux-yazi', y_align: Clutter.ActorAlign.CENTER})
+                : new St.Icon({gicon: this._simge(y.simge), style_class: 'system-status-icon'}));
+        }
+    }
+
+    // Parçaları kullanıcının sırasına diz (güç düğmesi hep en solda)
+    _siralamayiKur() {
+        for (const kimlik of siraOku(this._ayar)) {
+            const dugme = this._parcalar[kimlik];
+            this._kapsul.remove_child(dugme);
+            this._kapsul.add_child(dugme);
         }
     }
 
@@ -233,12 +262,15 @@ class TuneluxGosterge extends PanelMenu.Button {
         const yeni = ayarOku();
         const gorunum = yeni.panel_gorunum !== this._ayar.panel_gorunum;
         const konum = (yeni.panel_konum ?? 'sag') !== (this._ayar.panel_konum ?? 'sag');
-        const vpnler = yeni.panel_vpnler !== this._ayar.panel_vpnler;
+        const sira = siraOku(yeni).join() !== siraOku(this._ayar).join();
+        const sayi = panelSayisi(yeni) !== panelSayisi(this._ayar);
         this._ayar = yeni;
         DIL = dilSec(yeni);
         if (gorunum)
             this._gorunumuKur();
-        if (vpnler)
+        if (sira)
+            this._siralamayiKur();
+        if (sira || sayi)
             this._durumuGuncelle();
         if (konum)
             this._eklenti.konumuDegistir();   // göstergeyi yeni bölümde yeniden kurar
@@ -259,13 +291,20 @@ class TuneluxGosterge extends PanelMenu.Button {
         this._herhangi = wsAcik || wgAcik || cfAcik;
         this._tekSimge.gicon = this._simge(this._herhangi ? 'tunelux-acik' : 'tunelux-kapali');
 
-        // Tercihler → Üst çubuktaki VPN'ler: "hepsi" ya da favori ikili ("ws-wg", "ws-cf", "wg-cf")
-        const secim = ['ws-wg', 'ws-cf', 'wg-cf'].includes(this._ayar.panel_vpnler)
-            ? this._ayar.panel_vpnler.split('-') : ['ws', 'wg', 'cf'];
-        this._ws.visible = this._wsKurulu && secim.includes('ws');
-        this._wg.visible = wgVar && secim.includes('wg');
-        this._cf.visible = cfVar && secim.includes('cf');
-        for (const [dugme, acik] of [[this._ws, wsAcik], [this._wg, wgAcik], [this._cf, cfAcik], [this._guc, this._herhangi]]) {
+        // her yuva: kurulu/ayarlı mı (kapsülde yer alabilir) ve açık mı
+        const durum = {
+            ws: {var: this._wsKurulu, acik: wsAcik},
+            wg: {var: wgVar, acik: wgAcik},
+            cf: {var: cfVar, acik: cfAcik},
+        };
+        // sıraya göre, var olanlardan ilk N tanesi (Tercihler → Üst çubukta kaç VPN)
+        const gosterilen = siraOku(this._ayar).filter(k => durum[k]?.var).slice(0, panelSayisi(this._ayar));
+        const isaretler = [[this._guc, this._herhangi]];
+        for (const [kimlik, dugme] of Object.entries(this._parcalar)) {
+            dugme.visible = gosterilen.includes(kimlik);
+            isaretler.push([dugme, !!durum[kimlik]?.acik]);
+        }
+        for (const [dugme, acik] of isaretler) {
             if (acik)
                 dugme.add_style_class_name('tunelux-acik');
             else
@@ -320,6 +359,8 @@ class TuneluxGosterge extends PanelMenu.Button {
             this.menu.addMenuItem(new PopupMenu.PopupMenuItem(
                 this._basarisiz ? _('Tunelux is not installed') : _('Loading…'), {reactive: false}));
         } else {
+            // menüdeki sıra da kullanıcının sırası
+            const bolumler = {ws: [], wg: [], cf: []};
             if (d.windscribe_kurulu) {
                 const ws = d.windscribe;
                 const acik = ws ? ['bagli', 'baglaniyor'].includes(ws.durum) : d.windscribe_tunel;
@@ -330,18 +371,22 @@ class TuneluxGosterge extends PanelMenu.Button {
                     etiket += ` (${_('Windscribe app closed')})`;
                 const oge = new PopupMenu.PopupSwitchMenuItem(etiket, acik);
                 oge.connect('toggled', (_o, durum) => this._islem(['windscribe', durum ? 'on' : 'off']));
-                this.menu.addMenuItem(oge);
+                bolumler.ws.push(oge);
             }
             if (d.warp?.hazir) {
                 const oge = new PopupMenu.PopupSwitchMenuItem('Cloudflare WARP',
                     ['bagli', 'baglaniyor', 'hata'].includes(d.warp.durum));
                 oge.connect('toggled', (_o, durum) => this._islem(['warp', durum ? 'on' : 'off']));
-                this.menu.addMenuItem(oge);
+                bolumler.cf.push(oge);
             }
             for (const b of d.wireguard) {
                 const oge = new PopupMenu.PopupSwitchMenuItem(`WireGuard — ${b.ad}`, b.aktif);
                 oge.connect('toggled', (_o, durum) => this._islem(['wg', durum ? 'up' : 'down', b.ad]));
-                this.menu.addMenuItem(oge);
+                bolumler.wg.push(oge);
+            }
+            for (const kimlik of siraOku(this._ayar)) {
+                for (const oge of bolumler[kimlik] ?? [])
+                    this.menu.addMenuItem(oge);
             }
             if (!d.windscribe_kurulu && d.wireguard.length === 0 && !d.warp?.hazir) {
                 this.menu.addMenuItem(new PopupMenu.PopupMenuItem(_('No VPN connections yet'),

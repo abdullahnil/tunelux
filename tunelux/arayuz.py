@@ -9,9 +9,9 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk  # noqa: E402
 
-from . import dns, guncelle, islemler, ortak, tailscale, warp, windscribe, wireguard  # noqa: E402
+from . import dns, guncelle, islemler, kayit, ortak, tailscale, warp, windscribe, wireguard  # noqa: E402
 from .ceviri import DIL_ADLARI, _, _n  # noqa: E402
 from .ortak import KomutHatasi  # noqa: E402
 
@@ -27,6 +27,10 @@ CSS = """
 .tunelux-rozet { font-weight: bold; font-size: 0.8em; min-width: 26px; padding: 3px 6px;
                  border-radius: 7px; background-color: alpha(currentColor, 0.1); }
 .tunelux-rozet.tunelux-acik { background-color: @accent_bg_color; color: @accent_fg_color; }
+.tunelux-tutamak { opacity: 0.45; }
+.tunelux-tutamak:hover { opacity: 0.9; }
+row.tunelux-birak-ust { box-shadow: inset 0 2px @accent_color; }
+row.tunelux-birak-alt { box-shadow: inset 0 -2px @accent_color; }
 /* WireGuard bağlantıları açılır satırın içinde açılır satırlardır: libadwaita'nın ok kuralı
    dıştakinin açık durumunu da sayar, içtekilerin oku kapalıyken de yukarı bakar */
 row.expander row.expander:not(:checked) image.expander-row-arrow { -gtk-icon-transform: rotate(0.5turn); opacity: 0.55; }
@@ -242,6 +246,13 @@ def acilabilir(satir: Adw.ExpanderRow, evet: bool):
         satir.set_expanded(False)
 
 
+def tutamak() -> Gtk.Image:
+    """Satırın en solundaki ≡ sürükleme tutamağı (rozetten önce eklenir: ön ekler soldan sağa dizilir)."""
+    return Gtk.Image(icon_name="list-drag-handle-symbolic", valign=Gtk.Align.CENTER,
+                     css_classes=["tunelux-tutamak"],
+                     tooltip_text=_("Drag to change the order (or Alt+↑ / Alt+↓)"))
+
+
 def rozeti_isaretle(etiket: Gtk.Label, acik: bool):
     if acik:
         etiket.add_css_class("tunelux-acik")
@@ -261,7 +272,9 @@ class WarpSatiri(Adw.ExpanderRow):
     def __init__(self, pencere):
         super().__init__(title="Cloudflare WARP", subtitle=_("Checking…"))
         self.pencere = pencere
-        self.rozet = rozet("CF")
+        self.tutamak = tutamak()
+        self.add_prefix(self.tutamak)
+        self.rozet = rozet(kayit.yuva("cf").rozet)
         self.add_prefix(self.rozet)
         self._sessiz = False
         self._bekliyor = False
@@ -561,12 +574,15 @@ class Pencere(Adw.ApplicationWindow):
         ust_grup.add(kutu)
         sayfa.add(ust_grup)
 
-        # ---------- VPN'ler: WS / WG / CF ----------
+        # ---------- VPN'ler: WS / WG / CF (kayit.YUVALAR; sırası kullanıcının) ----------
         vpn_grubu = Adw.PreferencesGroup()
+        self.vpn_grubu = vpn_grubu
 
         # Windscribe
         self.ws_satiri = Adw.ExpanderRow(title="Windscribe", subtitle=_("Checking…"))
-        self.ws_rozet = rozet("WS")
+        self.ws_tutamak = tutamak()
+        self.ws_satiri.add_prefix(self.ws_tutamak)
+        self.ws_rozet = rozet(kayit.yuva("ws").rozet)
         self.ws_satiri.add_prefix(self.ws_rozet)
         self.ws_kur = Gtk.Button(label=_("Install…"), valign=Gtk.Align.CENTER, visible=False,
                                  css_classes=["suggested-action"])
@@ -586,7 +602,9 @@ class Pencere(Adw.ApplicationWindow):
 
         # WireGuard
         self.wg_satiri = Adw.ExpanderRow(title="WireGuard", subtitle=_("Checking…"))
-        self.wg_rozet = rozet("WG")
+        self.wg_tutamak = tutamak()
+        self.wg_satiri.add_prefix(self.wg_tutamak)
+        self.wg_rozet = rozet(kayit.yuva("wg").rozet)
         self.wg_satiri.add_prefix(self.wg_rozet)
         # sonradan eklenen sonek solda durur: anahtar oka bitişik kalsın diye önce o
         self.wg_anahtar = Gtk.Switch(valign=Gtk.Align.CENTER, sensitive=False,
@@ -607,6 +625,14 @@ class Pencere(Adw.ApplicationWindow):
         self.warp_satiri = WarpSatiri(self)
         vpn_grubu.add(self.warp_satiri)
         sayfa.add(vpn_grubu)
+
+        # yuva kimliği → satır; her satıra sürükleme tutamağı ve Alt+↑/↓
+        self._vpn_satirlari = {"ws": self.ws_satiri, "wg": self.wg_satiri, "cf": self.warp_satiri}
+        for kimlik, satir, tutamak_ in (("ws", self.ws_satiri, self.ws_tutamak),
+                                        ("wg", self.wg_satiri, self.wg_tutamak),
+                                        ("cf", self.warp_satiri, self.warp_satiri.tutamak)):
+            self._siralanabilir_yap(kimlik, satir, tutamak_)
+        self._siralamayi_uygula()
 
         # ---------- Tailscale ----------
         grup = Adw.PreferencesGroup(title="Tailscale")
@@ -838,6 +864,76 @@ class Pencere(Adw.ApplicationWindow):
     _ws_son: dict | None = None
     _uyum_bekliyor = False
     _disari: list = []
+
+    # ---------- VPN satırlarının sırası ----------
+
+    def _siralanabilir_yap(self, kimlik: str, satir: Adw.ExpanderRow, tutamak_: Gtk.Image):
+        """Soldaki ≡ tutamağından sürükle-bırak; klavyeyle Alt+↑ / Alt+↓."""
+
+        kaynak = Gtk.DragSource(actions=Gdk.DragAction.MOVE)
+        kaynak.connect("prepare", lambda _k, _x, _y: Gdk.ContentProvider.new_for_value(kimlik))
+
+        def basladi(k, _surukleme):
+            satir.set_expanded(False)
+            k.set_icon(Gtk.WidgetPaintable.new(satir), 24, 20)
+        kaynak.connect("drag-begin", basladi)
+        tutamak_.add_controller(kaynak)
+
+        hedef = Gtk.DropTarget.new(GObject.TYPE_STRING, Gdk.DragAction.MOVE)
+
+        def isaretle(_h, _x, y):
+            ust = y < satir.get_height() / 2
+            satir.remove_css_class("tunelux-birak-alt" if ust else "tunelux-birak-ust")
+            satir.add_css_class("tunelux-birak-ust" if ust else "tunelux-birak-alt")
+            return Gdk.DragAction.MOVE
+
+        def temizle(*_a):
+            satir.remove_css_class("tunelux-birak-ust")
+            satir.remove_css_class("tunelux-birak-alt")
+
+        def birak(_h, deger, _x, y):
+            temizle()
+            return self._yuvayi_tasi(str(deger), kimlik, once=y < satir.get_height() / 2)
+        hedef.connect("enter", isaretle)
+        hedef.connect("motion", isaretle)
+        hedef.connect("leave", temizle)
+        hedef.connect("drop", birak)
+        satir.add_controller(hedef)
+
+        kisayollar = Gtk.ShortcutController()
+        for tus, yon in (("<Alt>Up", -1), ("<Alt>Down", 1)):
+            kisayollar.add_shortcut(Gtk.Shortcut.new(
+                Gtk.ShortcutTrigger.parse_string(tus),
+                Gtk.CallbackAction.new(lambda *_a, y=yon: self._yuvayi_kaydir(kimlik, y) or True)))
+        satir.add_controller(kisayollar)
+
+    def _yuvayi_tasi(self, kaynak: str, hedef: str, once: bool) -> bool:
+        if kaynak == hedef or kaynak not in self._vpn_satirlari:
+            return False
+        sira = [k for k in kayit.sira() if k != kaynak]
+        sira.insert(sira.index(hedef) + (0 if once else 1), kaynak)
+        kayit.sira_kaydet(sira)
+        self._siralamayi_uygula()
+        return True
+
+    def _yuvayi_kaydir(self, kimlik: str, yon: int):
+        sira = kayit.sira()
+        i = sira.index(kimlik)
+        j = i + yon
+        if not 0 <= j < len(sira):
+            return
+        sira[i], sira[j] = sira[j], sira[i]
+        kayit.sira_kaydet(sira)
+        self._siralamayi_uygula()
+        GLib.idle_add(lambda: (self._vpn_satirlari[kimlik].grab_focus(), False)[1])
+
+    def _siralamayi_uygula(self):
+        """Satırları kayıtlı sıraya dizer (grup sıralamayı desteklemez: çıkar, sırayla yeniden ekle)."""
+        for kimlik in kayit.sira():
+            satir = self._vpn_satirlari.get(kimlik)
+            if satir is not None:
+                self.vpn_grubu.remove(satir)
+                self.vpn_grubu.add(satir)
 
     # ---------- üstteki durum ve güç düğmesi ----------
 
@@ -1085,6 +1181,7 @@ class Pencere(Adw.ApplicationWindow):
 class Uygulama(Adw.Application):
     def __init__(self):
         super().__init__(application_id=ortak.UYGULAMA_KIMLIGI, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+        kayit.eski_ayari_tasi()
         self.pencere = None
         for ad, islev in (("tercihler", self._tercihler), ("hakkinda", self._hakkinda),
                           ("guncelle", self.guncellemeyi_goster), ("cikis", self.cik)):
@@ -1135,11 +1232,12 @@ class Uygulama(Adw.Application):
         panel = Adw.ComboRow(title=_("Top bar look"), subtitle=_("For the GNOME top bar indicator"),
                              model=Gtk.StringList.new([ad for _k, ad in gorunumler]))
         panel.set_selected(next((i for i, (k, _a) in enumerate(gorunumler) if k == ayar.get("panel_gorunum")), 0))
-        vpn_secenekleri = [("hepsi", _("All (WS, WG, CF)")), ("ws-wg", _("Favourite pair: WS + WG")),
-                           ("ws-cf", _("Favourite pair: WS + CF")), ("wg-cf", _("Favourite pair: WG + CF"))]
-        vpnler = Adw.ComboRow(title=_("Top bar VPNs"), subtitle=_("Which VPNs the top bar pill shows"),
-                              model=Gtk.StringList.new([ad for _k, ad in vpn_secenekleri]))
-        vpnler.set_selected(next((i for i, (k, _a) in enumerate(vpn_secenekleri) if k == ayar.get("panel_vpnler")), 0))
+        # 0 = hepsi; sonra 1 … yuva sayısı (kayit.EN_FAZLA yuvaya kadar büyüyebilir)
+        sayilar = [0, *range(1, len(kayit.YUVALAR) + 1)]
+        vpnler = Adw.ComboRow(title=_("VPNs in the top bar"),
+                              subtitle=_("In the order of the main page; the first ones that are set up"),
+                              model=Gtk.StringList.new([_("All") if n == 0 else str(n) for n in sayilar]))
+        vpnler.set_selected(sayilar.index(kayit.panel_sayisi(ayar)) if kayit.panel_sayisi(ayar) in sayilar else 0)
         konumlar = [("sol", _("Left")), ("orta", _("Center")), ("sag", _("Right"))]
         konum = Adw.ComboRow(title=_("Top bar position"), subtitle=_("Where the indicator sits in the GNOME top bar"),
                              model=Gtk.StringList.new([ad for _k, ad in konumlar]))
@@ -1155,7 +1253,7 @@ class Uygulama(Adw.Application):
             a["guncelleme_kontrol"] = guncel.get_active()
             a["dil"] = DIL_ADLARI[dil.get_selected()][0]
             a["panel_gorunum"] = gorunumler[panel.get_selected()][0]
-            a["panel_vpnler"] = vpn_secenekleri[vpnler.get_selected()][0]
+            a["panel_sayi"] = sayilar[vpnler.get_selected()]
             a["panel_konum"] = konumlar[konum.get_selected()][0]
             ortak.ayar_yaz(a)
             if a["tepsi"]:
