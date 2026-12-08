@@ -2,12 +2,13 @@
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
 from pathlib import Path
 
-SURUM = "0.9.0"
+SURUM = "0.10.0"
 UYGULAMA_KIMLIGI = "io.github.abdullahnil.Tunelux"
 UYUM_SERVISI = "tunelux-tailscale-uyum.service"
 EKLENTI = "tunelux@abdullahnil.github.io"   # GNOME Shell üst çubuk göstergesi
@@ -149,3 +150,30 @@ def kurulum_betigi(ad: str) -> None:
     if r.returncode != 0:
         satirlar = [s for s in (r.stderr or r.stdout).strip().splitlines() if s.strip()]
         raise KomutHatasi(satirlar[-1] if satirlar else f"{ad}.sh exited with {r.returncode}")
+
+
+ISARET_KLASORU = Path("/etc/tunelux")   # yardımcı servisin (tunelux-tailscale-uyum) ayarları
+
+
+def isaret_var(ad: str) -> bool:
+    return (ISARET_KLASORU / ad).exists()
+
+
+def isaret_ayarla(ad: str, acik: bool) -> None:
+    """/etc/tunelux/<ad> dosyasını oluşturur ya da siler (yönetici parolası bir kez istenir) ve
+    yardımcı servisin çalıştığından emin olur; servis değişikliği birkaç saniye içinde uygular."""
+    if not re.fullmatch(r"[a-z-]+", ad):
+        raise ValueError(ad)
+    dosya = ISARET_KLASORU / ad
+    islem = f"mkdir -p {ISARET_KLASORU} && touch {dosya}" if acik else f"rm -f {dosya}"
+    betik = f"{islem} && systemctl enable --now {UYUM_SERVISI}"
+    if ad != "tailscale-kapali":
+        # servis şimdiye kadar kapalıysa Tailscale uyumu da kapalıydı: öyle kalsın
+        betik = (f"systemctl is-active --quiet {UYUM_SERVISI} || "
+                 f"{{ mkdir -p {ISARET_KLASORU} && touch {ISARET_KLASORU}/tailscale-kapali; }}; {betik}")
+    r = subprocess.run(["pkexec", "sh", "-c", betik], capture_output=True, text=True, timeout=120)
+    if r.returncode == 126:
+        raise KomutHatasi("cancelled")
+    if r.returncode != 0:
+        cikti = (r.stderr or r.stdout).strip().splitlines()
+        raise KomutHatasi(cikti[-1] if cikti else "pkexec failed")

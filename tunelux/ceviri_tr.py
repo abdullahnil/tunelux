@@ -283,4 +283,13 @@ TR = {
     "VPNs in the top bar": "Üst çubukta kaç VPN",
     "In the order of the main page; the first ones that are set up": "Ana sayfadaki sırayla, kurulu olanlardan ilkleri",
     "All": "Hepsi",
+
+    # yerel ağ
+    "Allow the local network (printer, NAS, TV)": "Yerel ağa izin ver (yazıcı, NAS, TV)",
+    "Windscribe's firewall blocks them. This allows only the network you are on, through Tunelux's helper; "
+    "Windscribe's own “Allow LAN traffic” does the same. Asks for your password once.":
+        "Windscribe'ın güvenlik duvarı bunları engeller. Bu ayar Tunelux'un yardımcı servisiyle yalnızca bulunduğun "
+        "ağa izin verir; Windscribe'ın kendi “Allow LAN traffic” ayarı da aynı işi görür. Parolan bir kez istenir.",
+    "Local network blocked by {vpn} · printer, NAS, TV": "Yerel ağ {vpn} tarafından engelli · yazıcı, NAS, TV",
+    "Local network reachable · {networks}": "Yerel ağ erişilebilir · {networks}",
 }

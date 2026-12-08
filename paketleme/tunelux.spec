@@ -68,6 +68,14 @@ systemctl daemon-reload >/dev/null 2>&1 || :
 /usr/share/plasma/plasmoids/io.github.abdullahnil.tunelux/
 
 %changelog
+* Wed Dec 09 2026 abdullahnil - 0.10.0-1
+- Local network (printer, NAS, TV) while a VPN is on: a line under the status says whether
+  it is reachable with the VPN that is on, and for Windscribe, whose firewall blocks it, a
+  switch (and an Allow button) lets only the network you are on through; multicast DNS too,
+  so printers are found
+- The helper service always runs; turning "Keep Tailscale reachable" off now only removes
+  the Tailscale rules, so WARP's DNS and the local network keep working
+
 * Wed Dec 09 2026 abdullahnil - 0.9.0-1
 - KDE Plasma 6 widget (io.github.abdullahnil.tunelux): the same pill as on GNOME,
   [ ⏻ ][ WS ][ WG ][ CF ] in your order and colours, and a popup with a switch for every

@@ -11,7 +11,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk  # noqa: E402
 
-from . import dns, guncelle, islemler, kayit, ortak, tailscale, warp, windscribe, wireguard  # noqa: E402
+from . import dns, guncelle, islemler, kayit, ortak, tailscale, warp, windscribe, wireguard, yerel  # noqa: E402
 from .ceviri import DIL_ADLARI, _, _n  # noqa: E402
 from .ortak import KomutHatasi  # noqa: E402
 
@@ -569,7 +569,16 @@ class Pencere(Adw.ApplicationWindow):
         self.durum_baslik = Gtk.Label(label=_("Checking…"), css_classes=["title-2"], wrap=True,
                                       justify=Gtk.Justification.CENTER)
         self.durum_alt = Gtk.Label(css_classes=["dim-label"], wrap=True, justify=Gtk.Justification.CENTER)
-        for w in (self.guc, self.durum_baslik, self.durum_alt):
+        # yerel ağ (yazıcı, NAS, TV) açık VPN'le erişilebilir mi
+        self.yerel_kutusu = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER, visible=False, margin_top=4)
+        self.yerel_simge = Gtk.Image(icon_name="network-workgroup-symbolic")
+        self.yerel_yazi = Gtk.Label(css_classes=["caption"], wrap=True, justify=Gtk.Justification.CENTER)
+        self.yerel_izin = Gtk.Button(label=_("Allow"), css_classes=["suggested-action"], visible=False,
+                                     valign=Gtk.Align.CENTER)
+        self.yerel_izin.connect("clicked", lambda *_a: self.ws_yerel.set_active(True))
+        for w in (self.yerel_simge, self.yerel_yazi, self.yerel_izin):
+            self.yerel_kutusu.append(w)
+        for w in (self.guc, self.durum_baslik, self.durum_alt, self.yerel_kutusu):
             kutu.append(w)
         ust_grup.add(kutu)
         sayfa.add(ust_grup)
@@ -596,6 +605,13 @@ class Pencere(Adw.ApplicationWindow):
         self.konum_satiri.set_expression(Gtk.PropertyExpression.new(Gtk.StringObject, None, "string"))
         self.konum_satiri.connect("notify::selected", self._konum_secildi)
         self.ws_satiri.add_row(self.konum_satiri)
+        self.ws_yerel = Adw.SwitchRow(
+            title=_("Allow the local network (printer, NAS, TV)"),
+            subtitle=_("Windscribe's firewall blocks them. This allows only the network you are on, through "
+                       "Tunelux's helper; Windscribe's own “Allow LAN traffic” does the same. Asks for your password once."),
+            active=windscribe.yerel_izin_acik())
+        self.ws_yerel.connect("notify::active", self._ws_yerel_degisti)
+        self.ws_satiri.add_row(self.ws_yerel)
         self.ws_uygulamasi = None
         self._ws_ac_dugmesi()
         vpn_grubu.add(self.ws_satiri)
@@ -768,6 +784,11 @@ class Pencere(Adw.ApplicationWindow):
             uyum = (tailscale.uyum_kurulu(), tailscale.uyum_aktif())
             self._disari = islemler.dis_vpnler(wg)
             wp = warp.durum() if warp.kurulu() else None
+            ws_son = ws if ws is not None else self._ws_son
+            try:
+                self._yerel = yerel.durum(ws_son, wg, wp)
+            except Exception:   # noqa: BLE001 — gösterge yalnızca bilgi
+                self._yerel = {"aglar": [], "vpn": {}}
             return ws, wg, wg_hata, ts, uyum, wp
 
         def bitti(veri):
@@ -840,6 +861,7 @@ class Pencere(Adw.ApplicationWindow):
             self._sessiz = False
         rozeti_isaretle(self.wg_rozet, bool(acik_wg))
         self._durumu_goster(acik_wg, wp)
+        self._yereli_goster()
 
         # Tailscale
         if ts.get("hata") == "not-installed":
@@ -967,6 +989,45 @@ class Pencere(Adw.ApplicationWindow):
         self.guc.set_tooltip_text(_("Turn every VPN off") if aciklar else _("Turn the last used VPN on"))
 
     _herhangi_acik = False
+    _yerel: dict = {"aglar": [], "vpn": {}}
+
+    def _yereli_goster(self):
+        """Açık VPN'lerle yerel ağ erişilebilir mi: durum alanının altında tek satır."""
+        vpn = {k: v for k, v in self._yerel.get("vpn", {}).items() if v is not None}
+        aglar = ", ".join(self._yerel.get("aglar", []))
+        if not vpn or not aglar:
+            self.yerel_kutusu.set_visible(False)
+            return
+        engelli = [kayit.yuva(k).ad for k, v in vpn.items() if v is False]
+        if engelli:
+            self.yerel_simge.set_from_icon_name("dialog-warning-symbolic")
+            self.yerel_yazi.set_label(_("Local network blocked by {vpn} · printer, NAS, TV").format(vpn=", ".join(engelli)))
+        else:
+            self.yerel_simge.set_from_icon_name("network-workgroup-symbolic")
+            self.yerel_yazi.set_label(_("Local network reachable · {networks}").format(networks=aglar))
+        self.yerel_izin.set_visible(vpn.get("ws") is False and not self.ws_yerel.get_active())
+        self.yerel_kutusu.set_visible(True)
+
+    def _ws_yerel_degisti(self, satir, _p):
+        if self._sessiz:
+            return
+        acik = satir.get_active()
+        satir.set_sensitive(False)
+        self.yerel_izin.set_sensitive(False)
+
+        def son(_x=None):
+            satir.set_sensitive(True)
+            self.yerel_izin.set_sensitive(True)
+            # yardımcı servis değişikliği birkaç saniye içinde uygular
+            GLib.timeout_add_seconds(3, lambda: (self.yenile(ws=True), GLib.SOURCE_REMOVE)[1])
+
+        def hata(e):
+            self._sessiz = True
+            satir.set_active(not acik)
+            self._sessiz = False
+            son()
+            self.bildir(_("Cancelled") if str(e) == "cancelled" else str(e))
+        arka_planda(lambda: windscribe.yerel_izin_ayarla(acik), son, hata)
 
     def _guc_tiklandi(self):
         acik = self._herhangi_acik

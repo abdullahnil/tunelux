@@ -181,6 +181,22 @@ Debian/Ubuntu `.deb`, Arch `.pkg.tar.zst`; x86_64 ve arm64) ve yalnızca GitHub'
 ile eşleşirse kurar. `warp.sh` `pkg.cloudflareclient.com` deposunu ekler (dnf ya da apt, Cloudflare'in
 imza anahtarıyla), böylece WARP sisteminle birlikte güncellenir.
 
+### Yerel ağ (yazıcı, NAS, TV)
+
+Bir VPN açıkken durumun altındaki satır yerel ağın hâlâ erişilebilir olup olmadığını söyler:
+
+- **Windscribe** onu güvenlik duvarıyla engeller. Windscribe satırındaki *Yerel ağa izin ver*
+  (ya da uyarının yanındaki *İzin ver* düğmesi) yardımcı servise o güvenlik duvarına izin
+  kuralları ekletir: yalnızca Ethernet ve Wi-Fi'nin bağlı olduğu özel ağlar ve yazıcıların
+  bulunması için çok noktaya DNS (mDNS), yalnızca o arayüzlerde; geri kalan her şey yine
+  Windscribe'dan gider. Windscribe'ın kendi *Allow LAN traffic* ayarı da aynı işi görür.
+- **Cloudflare WARP** özel adres aralıklarını varsayılan olarak tünelin dışında bırakır; Tunelux
+  ağının bunların içinde olduğunu denetler.
+- NetworkManager'daki **WireGuard** bağlantıları yerel rotaları tünelin önünde tutar.
+
+Bu, bulunduğun ağ içindir. Evdeki yazıcıya dışarıdan ulaşmak için evdeki kendi WireGuard
+sunucunu ya da bir Tailscale alt ağ yönlendiricisini (subnet router) kullan.
+
 ### WireGuard ve DNS
 
 İçe aktarılan bağlantılar NetworkManager bağlantılarıdır; GNOME Ayarlar'da da görünürler ve

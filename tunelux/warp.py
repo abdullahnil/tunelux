@@ -91,17 +91,7 @@ def dns_ayari_acik() -> bool:
 
 def dns_ayarla(acik: bool) -> None:
     """Yönetici parolası bir kez istenir; servis kapalıysa açılır."""
-    if acik:
-        betik = (f"mkdir -p {DNS_ISARETI.parent} && touch {DNS_ISARETI} && "
-                 f"systemctl enable --now {ortak.UYUM_SERVISI} && systemctl restart {ortak.UYUM_SERVISI}")
-    else:
-        betik = f"rm -f {DNS_ISARETI}"
-    r = subprocess.run(["pkexec", "sh", "-c", betik], capture_output=True, text=True, timeout=120)
-    if r.returncode == 126:
-        raise KomutHatasi("cancelled")
-    if r.returncode != 0:
-        cikti = (r.stderr or r.stdout).strip().splitlines()
-        raise KomutHatasi(cikti[-1] if cikti else "pkexec failed")
+    ortak.isaret_ayarla(DNS_ISARETI.name, acik)
 
 
 def ayarlar() -> dict:

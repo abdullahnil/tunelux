@@ -5,7 +5,7 @@ import json
 import subprocess
 
 from . import ortak
-from .ortak import KomutHatasi, calistir
+from .ortak import KomutHatasi, calistir  # noqa: F401
 
 
 def kurulu() -> bool:
@@ -39,12 +39,17 @@ def uyum_kurulu() -> bool:
     return r.returncode == 0
 
 
+KAPALI_ISARETI = "tailscale-kapali"   # yardımcı servis Tailscale kurallarını uygulamasın
+
+
 def uyum_aktif() -> bool:
     r = subprocess.run(["systemctl", "is-active", "--quiet", ortak.UYUM_SERVISI])
-    return r.returncode == 0
+    return r.returncode == 0 and not ortak.isaret_var(KAPALI_ISARETI)
 
 
 def uyum_ayarla(acik: bool) -> None:
-    """Uyum servisini açar/kapatır (yönetici onayı ister)."""
-    calistir(["pkexec", "systemctl", "enable" if acik else "disable", "--now", ortak.UYUM_SERVISI],
-             zaman_asimi=120)
+    """Tailscale uyumunu açar/kapatır (yönetici onayı ister).
+
+    Yardımcı servis çalışmaya devam eder: WARP'ın DNS'i ve Windscribe'da yerel ağ izni de onun
+    işidir. Kapalıyken yalnızca Tailscale kuralları kaldırılır."""
+    ortak.isaret_ayarla(KAPALI_ISARETI, not acik)

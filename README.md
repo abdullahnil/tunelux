@@ -195,6 +195,22 @@ sudo sh tunelux/kurulum/warp.sh         # Cloudflare WARP, from Cloudflare's pac
 it matches the SHA-256 GitHub lists for it. `warp.sh` adds `pkg.cloudflareclient.com` (dnf or apt,
 with Cloudflare's signing key) so WARP is updated with your system.
 
+### Local network (printer, NAS, TV)
+
+When a VPN is on, a line under the status says whether the local network is still reachable:
+
+- **Windscribe** blocks it with its firewall. *Allow the local network* in the Windscribe row (or
+  the *Allow* button next to the warning) has the helper service add allow rules to that
+  firewall, only for the private networks your Ethernet and Wi-Fi are on and for multicast DNS
+  (so printers are found), and only on those interfaces; everything else still goes through
+  Windscribe. Windscribe's own *Allow LAN traffic* does the same.
+- **Cloudflare WARP** leaves private ranges out of its tunnel by default; Tunelux checks that
+  your network is among them.
+- **WireGuard** connections from NetworkManager keep local routes in front of the tunnel.
+
+This is about the network you are on. To reach the printer at home from elsewhere, use your
+own WireGuard server at home or a Tailscale subnet router.
+
 ### WireGuard and DNS
 
 Imported connections are NetworkManager connections, so they also appear in GNOME Settings and
