@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stand-in: Tailscale is not running
+exit 1

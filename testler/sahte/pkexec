@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stand-in: runs the command without asking for a password (the tests point it at a temporary folder)
+exec "$@"

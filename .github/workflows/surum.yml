@@ -1,6 +1,7 @@
 # Builds the packages and publishes a release when a version tag (v1.2.3) is pushed.
 #
-#   1. checks that the tag matches SURUM in tunelux/ortak.py
+#   1. checks that the tag matches SURUM in tunelux/ortak.py and runs the tests (test.yml);
+#      nothing is published when one fails
 #   2. builds the .rpm and .deb in a Fedora container (paketleme/paketle.sh)
 #   3. builds the Arch package in an Arch container from the tag's source tarball
 #      (the same file the PKGBUILD downloads, so its checksum is the real one)
@@ -40,6 +41,9 @@ jobs:
           else
             echo "yayin=hayir" >> "$GITHUB_OUTPUT"
           fi
+
+  testler:
+    uses: ./.github/workflows/test.yml
 
   rpm-deb:
     needs: surum
@@ -96,7 +100,7 @@ jobs:
           if-no-files-found: error
 
   yayinla:
-    needs: [surum, rpm-deb, arch]
+    needs: [surum, testler, rpm-deb, arch]
     if: needs.surum.outputs.yayin == 'evet'
     runs-on: ubuntu-latest
     env:

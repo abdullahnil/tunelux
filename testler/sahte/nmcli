@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stand-in: no connections
+exit 0

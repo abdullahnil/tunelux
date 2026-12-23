@@ -94,6 +94,18 @@ PYTHONPATH=. python3 -P -m tunelux
 Running from source does not install the Tailscale service; build the packages with
 `./paketleme/paketle.sh` for that.
 
+### Tests
+
+```sh
+python3 -m unittest discover -s testler
+```
+
+They don't touch your settings, VPNs or network: the clients Tunelux drives are stand-ins, the window
+opens on an invisible screen, and the helper service's rules are tried with real packets between two
+virtual computers in networks of their own. What your system can't run is skipped (the network tests
+need `nftables` and `iproute2`, the window tests `mutter`). GitHub runs them on every push and before
+every release; a release with a failing test isn't published.
+
 ### Releasing
 
 Bump `SURUM` in `tunelux/ortak.py` (and `version-name` in the extension's `metadata.json`), add

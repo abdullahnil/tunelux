@@ -1,0 +1,28 @@
+#!/usr/bin/python3 -I
+# Stand-in for Cloudflare's warp-cli, with the behaviour seen in 2026.9: without the file that
+# records that the user accepted the terms it refuses every command, --accept-tos counts for that
+# one command only and is not recorded, and a registered device can't be registered again.
+import os
+import pathlib
+import sys
+
+veri = pathlib.Path(os.environ["XDG_DATA_HOME"])
+kayit = veri / "sahte-warp-kaydi"
+arg = [a for a in sys.argv[1:] if a != "--no-ansi"]
+with open(veri / "sahte-warp-gunlugu", "a") as f:
+    f.write(" ".join(arg) + "\n")
+if "--accept-tos" in arg:
+    arg.remove("--accept-tos")
+elif not (veri / "warp" / "accepted-tos.txt").exists():
+    sys.exit("Please accept the WARP Terms of Service by running this command in a TTY "
+             "or by passing the --accept-tos flag.")
+if arg == ["status"]:
+    print("Status update: Disconnected\nReason: Manual Disconnection" if kayit.exists()
+          else "Status update: Unable\nReason: Registration Missing due to: Manual deletion")
+elif arg == ["registration", "new"]:
+    if kayit.exists():
+        sys.exit('Old registration is still around. Try running: "warp-cli registration delete"')
+    kayit.touch()
+    print("Success")
+else:
+    print("Success")

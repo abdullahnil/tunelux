@@ -1,0 +1,24 @@
+# Runs the tests (testler/) on every push to main and pull request, and before every release:
+# surum.yml calls it, and publishes nothing when a test fails.
+#
+# The network tests need root here; they run in networks of their own. The window tests are
+# skipped (the runner has no GTK).
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  testler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q nftables iproute2 shellcheck
+      - run: sudo TUNELUX_AG_TESTI=zorunlu /usr/bin/python3 -B -m unittest discover -s testler -v

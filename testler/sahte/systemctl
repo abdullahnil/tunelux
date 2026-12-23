@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stand-in: every service is running, nothing is changed
+exit 0

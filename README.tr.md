@@ -92,6 +92,18 @@ PYTHONPATH=. python3 -P -m tunelux
 
 Kaynaktan çalıştırınca Tailscale servisi kurulmaz; bunun için `./paketleme/paketle.sh` ile paket oluştur.
 
+### Testler
+
+```sh
+python3 -m unittest discover -s testler
+```
+
+Ayarlarına, VPN'lerine ve ağına dokunmazlar: Tunelux'un kullandığı istemcilerin yerine sahteleri geçer,
+pencere görünmez bir ekranda açılır, yardımcı servisin kuralları kendi yalıtılmış ağlarındaki iki sanal
+bilgisayar arasında gerçek paketlerle denenir. Sisteminde çalışamayanlar atlanır (ağ testleri `nftables`
+ve `iproute2`, pencere testleri `mutter` ister). GitHub her push'ta ve her sürümden önce çalıştırır;
+testi geçmeyen sürüm yayınlanmaz.
+
 ## Ekran görüntüleri
 
 | | |
