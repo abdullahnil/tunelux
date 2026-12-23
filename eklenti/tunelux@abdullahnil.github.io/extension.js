@@ -122,11 +122,14 @@ function warpKurulu() {
             GLib.FileTest.EXISTS);
 }
 
-// Tunelux'un yönettiği WireGuard bağlantıları kalıcıdır (/etc/NetworkManager); Windscribe'ın
-// utunNNN'i ve Tailscale yalnızca bellekte (/run) yaşar
+// Tunelux'un yönettiği WireGuard bağlantıları kalıcıdır (/etc/NetworkManager; Ubuntu'da netplan'in
+// /run altına yazdığı netplan-… dosyaları); Windscribe'ın utunNNN'i ve Tailscale yalnızca bellekte
+// (/run) yaşar. tunelux/wireguard.py'deki KALICI_YOLLAR ile aynı.
+const KALICI_YOLLAR = ['/etc/', '/run/NetworkManager/system-connections/netplan-'];
+
 function bizimWireGuard(baglanti) {
-    return baglanti?.get_connection_type() === 'wireguard' &&
-        (baglanti.get_filename() ?? '').startsWith('/etc/');
+    const dosya = baglanti?.get_filename() ?? '';
+    return baglanti?.get_connection_type() === 'wireguard' && KALICI_YOLLAR.some(y => dosya.startsWith(y));
 }
 
 const Gosterge = GObject.registerClass(

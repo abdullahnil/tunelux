@@ -9,7 +9,7 @@
   <b>WireGuard</b> bağlantılarını istediğin DNS ile kullan, VPN açıkken <b>Tailscale</b> çalışmaya devam etsin.
 </p>
 
-<p align="center"><a href="README.md">English</a> · <b>Türkçe</b> · <a href="https://abdullahnil.github.io/tunelux/">Web sitesi</a></p>
+<p align="center"><a href="README.md">English</a> · <b>Türkçe</b> · <a href="https://tunelux.abdullahnil.com/">Web sitesi</a></p>
 
 <p align="center">
   <img src="docs/screenshots/window-tr.png" width="380" alt="Tunelux penceresi: Windscribe, DNS seçimli WireGuard bağlantıları, Tailscale">
@@ -29,7 +29,7 @@
 | **DNS** | Bağlantı dosyasındaki, Cloudflare, Quad9, Google, AdGuard, Mullvad, NextDNS (profil kimliğinle) ya da kendi sunucuların; istersen DNS over TLS ile şifreli. Kayıtlı `.conf` dosyasındaki `DNS =` satırı da buna göre yeniden yazılır, yani dışa aktarılan dosya her zaman kullanılanla aynıdır. |
 | **Tailscale** | Küçük bir sistem servisi, başka bir VPN bütün trafiği kendi tüneline gönderirken Tailscale cihazlarına erişimi korur. Yalnızca Tailscale'in kendi adresleri etkilenir; geri kalan her şey VPN'den gider. |
 | **Üst çubuk göstergesi** | GNOME'da küçük bir eklenti üst çubukta diğer eklentilerinin yanına bir kapsül koyar: **[ ⏻ ][ WS ][ WG ][ CF ]**. WS'ye, WG'ye ya da CF'ye sol tıklayınca Windscribe, WireGuard (son kullanılan bağlantı) ya da Cloudflare WARP açılıp kapanır; güç düğmesi her şeyi kapatır, her şey kapalıyken son kullanılan VPN'i açar. Açıkken güç düğmesi yeşil, WS mor, WG bordo, CF turuncu olur. Parçalar ana sayfadaki sırayı izler; satırları ≡ tutamağından sürükleyerek (ya da Alt+↑ / Alt+↓ ile) yeniden sıralarsın. Tercihler → *Üst çubukta kaç VPN* yalnızca ilk bir, iki … tanesini gösterir. Sağ tık, her bağlantı için aç/kapa düğmesi olan menüyü açar. Varsayılan olarak sade simgeler; istersen *WS* / *WG* / *CF* yazısı ya da en az yer kaplayan, tıklayınca menüyü açan tek tünel simgesi (Tercihler → Üst çubuk görünümü). Üst çubuğun solunda, ortasında ya da sağında durabilir (Tercihler → Üst çubuktaki yeri). Diğer masaüstlerinde bunun yerine tepsi simgesi çıkar. |
-| **Güncellemeler** | Tunelux günde bir kez GitHub'da yeni sürüm olup olmadığına bakar ve *Güncelle* düğmeli bir bildirim gösterir; yeni .rpm, .deb ya da Arch paketini paket yöneticinle kurar. Tercihler'den kapatılabilir. |
+| **Güncellemeler** | Tunelux günde bir kez GitHub'da yeni sürüm olup olmadığına bakar ve *Güncelle* düğmeli bir bildirim gösterir; yeni .rpm, .deb ya da Arch paketini indirir, SHA-256'sını denetler ve paket yöneticinle kurar. Tercihler'den kapatılabilir. |
 | **Sunucu adı denetimi** | Bir WireGuard bağlantısı açılmadan önce Tunelux sunucu adının çözüldüğünü kontrol eder. DNS'in bu adı engelliyorsa (bazı NextDNS listelerinin VPN alan adlarına yaptığı gibi `0.0.0.0` cevabı veriyorsa) hiçbir yere "bağlanmak" yerine bunu söyler. |
 | **Uyarı** | Tunelux'un yönetmediği bir VPN açıksa (Mullvad, Proton VPN, NordVPN, OpenVPN …) Tunelux bunu söyler: aynı anda iki VPN trafiğini karıştırabilir. |
 | **Dash kısayolları** | Dash'te ya da görev çubuğunda Tunelux'a sağ tıkla: *Windscribe aç/kapat*, *WireGuard aç/kapat* (son kullanılan bağlantı), *Cloudflare WARP aç/kapat* ve *Bütün VPN'leri kapat*; her biri sonucu bildirimle gösterir. |
@@ -42,13 +42,13 @@ trafiği isteyen iki tünel yönlendirmede birbiriyle çakışır. Bu, Tercihler
 ### Fedora / RHEL (.rpm)
 
 ```sh
-sudo dnf install ./tunelux-0.7.0-1.noarch.rpm
+sudo dnf install ./tunelux-*.noarch.rpm
 ```
 
 ### Debian / Ubuntu (.deb)
 
 ```sh
-sudo apt install ./tunelux_0.7.0_all.deb
+sudo apt install ./tunelux_*_all.deb
 ```
 
 ### Arch Linux / Manjaro / EndeavourOS
@@ -56,7 +56,7 @@ sudo apt install ./tunelux_0.7.0_all.deb
 Sürümdeki paketi kur:
 
 ```sh
-sudo pacman -U ./tunelux-0.7.0-1-any.pkg.tar.zst
+sudo pacman -U ./tunelux-*-any.pkg.tar.zst
 ```
 
 ya da PKGBUILD ile kendin derle:
@@ -68,7 +68,7 @@ makepkg -si
 ```
 
 Bütün paketler sürüm dosyalarından derlenir; [Releases](https://github.com/abdullahnil/tunelux/releases)
-sayfasından indirebilirsin.
+sayfasından indir ve komutu indirdiğin klasörde çalıştır.
 
 Paket `tunelux-tailscale-uyum.service` servisini açar. Tailscale çalışmıyorsa hiçbir şey yapmaz.
 
@@ -194,7 +194,8 @@ cihazlara hiçbir şey gönderilmez.
 
 **VPN açıkken yerel ağ** her VPN için üç seçenek sunar: *VPN'e bırak* (varsayılan: Tunelux karışmaz),
 *Engelle* (güvenmediğin Wi-Fi'ler için: VPN açıkken Tunelux'un kendi tablosu yerel ağa giden ve oradan
-gelen trafiği keser; DHCP ve IPv6 komşu bulma hariç) ve *Her zaman izin ver* (ya da uyarının
+gelen trafiği, hangi adresleri kullanırsa kullansın, IPv4'te de IPv6'da da keser; DHCP ve IPv6 komşu
+bulma hariç. O ağdaki bir DNS sunucusu, ör. modem, de kesilir) ve *Her zaman izin ver* (ya da uyarının
 yanındaki *İzin ver*); sonuncusu yardımcı servise şunları yaptırır:
 
 - her yerel ağa kendi Ethernet/Wi-Fi kartından giden bir rota, kendine ait bir tabloda (7731),
@@ -204,9 +205,9 @@ yanındaki *İzin ver*); sonuncusu yardımcı servise şunları yaptırır:
   başlattığı bağlantıların yanıtları (ve mDNS) içeri alınır; aynı ağdaki başkaları (kafe Wi-Fi'si)
   bilgisayarına bağlantı açamaz.
 
-Yalnızca tamamen 10.0.0.0/8, 172.16.0.0/12 ya da 192.168.0.0/16 içinde kalan ağlar yerel sayılır;
-böylece tuhaf, geniş bir alt ağ veren bir ağ genel adresleri VPN'in dışına çıkaramaz. Güvenmediğin
-ağlarda bu anahtarı kapalı tut.
+*Her zaman izin ver* yalnızca tamamen 10.0.0.0/8, 172.16.0.0/12 ya da 192.168.0.0/16 içinde kalan
+ağlara izin verir; böylece tuhaf, geniş bir alt ağ veren bir ağ genel adresleri VPN'in dışına
+çıkaramaz. Güvenmediğin ağlarda bunun yerine *Engelle*'yi seç.
 
 Geri kalan her şey yine VPN'den gider. Uzaktaki bir ağ aynı adresleri kullanıyorsa (ev
 modemlerinde yaygın: iki 192.168.1.x ağı) yerel ağ kazanır. Evdeki yazıcıya dışarıdan ulaşmak
@@ -304,6 +305,7 @@ tunelux on                       Son kullanılan VPN'i aç
 tunelux off                      Bütün VPN'leri kapat
 tunelux tray                     Üst çubuk simgesini göster
 tunelux quit                     Pencereyi ve tepsi simgesini kapat (VPN'ler olduğu gibi kalır)
+tunelux update                   Yeni sürüm var mı bak, varsa kurmayı öner
 ```
 
 Sonucu masaüstü bildirimiyle görmek için `--notify` ekle (dash kısayolları bunu kullanır).

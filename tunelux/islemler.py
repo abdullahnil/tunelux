@@ -12,12 +12,23 @@ def _tek_vpn() -> bool:
     return bool(ortak.ayar_oku().get("tek_vpn", True))
 
 
-def _wireguardlari_kapat(haric: str = "") -> None:
+def _hepsini_dene(isler) -> None:
+    """İşlerin hepsini çalıştırır: biri hata verirse ötekiler yine yapılır, hatalar en sonda bildirilir."""
+    hatalar = []
+    for ad, is_ in isler:
+        try:
+            is_()
+        except KomutHatasi as e:
+            hatalar.append(f"{ad}: {e}" if ad else str(e))
+    if hatalar:
+        raise KomutHatasi("; ".join(hatalar))
+
+
+def wireguardlari_kapat(haric: str = "") -> None:
     if not wireguard.nm_var():
         return
-    for b in wireguard.aktif_olanlar():
-        if b["ad"] != haric:
-            wireguard.kapat(b["ad"])
+    _hepsini_dene([(b["ad"], lambda ad=b["ad"]: wireguard.kapat(ad))
+                   for b in wireguard.aktif_olanlar() if b["ad"] != haric])
 
 
 def _warp_kapat(yalnizca_tunel: bool = True) -> None:
@@ -46,7 +57,7 @@ def _son_vpn(tur: str) -> None:
 def windscribe_ac(konum: str | None = None) -> None:
     _son_vpn("windscribe")
     if _tek_vpn():
-        _wireguardlari_kapat()
+        wireguardlari_kapat()
         _warp_kapat()
     if konum is None:
         konum = ortak.ayar_oku().get("windscribe_konum", "")
@@ -65,7 +76,7 @@ def wg_ac(ad: str) -> None:
     ayar["son_vpn"] = "wg"
     ortak.ayar_yaz(ayar)
     if _tek_vpn():
-        _wireguardlari_kapat(haric=ad)
+        wireguardlari_kapat(haric=ad)
         _windscribe_kapat_aciksa()
         _warp_kapat()
     wireguard.ac(ad)
@@ -78,7 +89,7 @@ def wg_kapat(ad: str) -> None:
 def warp_ac() -> None:
     _son_vpn("warp")
     if _tek_vpn() and warp.tunel_kipinde():
-        _wireguardlari_kapat()
+        wireguardlari_kapat()
         _windscribe_kapat_aciksa()
     warp.baglan()
 
@@ -148,9 +159,9 @@ def son_kullanilani_ac() -> str:
 
 
 def hepsini_kapat() -> None:
-    _wireguardlari_kapat()
-    _windscribe_kapat_aciksa()
-    _warp_kapat(yalnizca_tunel=False)
+    _hepsini_dene([("", wireguardlari_kapat),
+                   ("Windscribe", _windscribe_kapat_aciksa),
+                   ("Cloudflare WARP", lambda: _warp_kapat(yalnizca_tunel=False))])
 
 
 def dis_vpnler(wg: list[dict] | None = None) -> list[dict]:

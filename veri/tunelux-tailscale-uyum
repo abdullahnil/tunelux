@@ -253,35 +253,68 @@ vpn_acik() {
     return 1
 }
 
+# "Engelle" için: gerçek kartlardan (Ethernet/Wi-Fi) yönlendiricisiz ulaşılan BÜTÜN ağlar, IPv4 ve
+# IPv6 ("ip|ip6 ağ arayüz"). İzin vermenin tersine burada özel aralıklarla (RFC 1918) yetinilmez:
+# kötü niyetli bir Wi-Fi genel bir aralık (ör. 11.0.0.0/8) dağıtırsa o da yerel ağdır ve VPN'in
+# dışında kalır. "default" ağ sayılmaz (mobil geniş bantta o da yönlendiricisizdir).
+engellenecek_aglar() {
+    {
+        ip -4 -o route show table main 2>/dev/null | sed 's/^/ip /'
+        ip -6 -o route show table main 2>/dev/null | sed 's/^/ip6 /'
+    } | awk '$2 != "default" && $3 == "dev" {print $1, $2, $4}' |
+        while read -r aile ag dev; do
+            [ -e "/sys/class/net/$dev/device" ] && echo "$aile $ag $dev"
+        done | sort -u
+}
+
 # "Engelle": VPN açıkken yerel ağa giden ve oradan gelen trafiği kendi tablomuzda keser. IP alabilmek
-# için DHCP ve IPv6 komşu bulma (ICMPv6) geçer; VPN sunucusuna giden trafik yerel ağa değil
-# internete gittiği için etkilenmez. VPN kapanınca tablo kalkar.
+# için DHCP (yalnızca istemcinin kendi portları) ve IPv6 komşu bulma (ICMPv6) geçer; VPN sunucusuna
+# giden trafik yerel ağa değil internete gittiği için etkilenmez. VPN kapanınca tablo kalkar.
 yerel_engelle() {
     if [ ! -e "$ENGEL_ISARETI" ] || ! vpn_acik; then
         nft list table inet tunelux >/dev/null 2>&1 && nft delete table inet tunelux
         return 0
     fi
-    local aglar imza ag dev _k
-    aglar=$(yerel_aglar)
-    imza=$(printf '%s' "$aglar" | awk '{printf "%s %s ", $1, $2}')
-    nft list table inet tunelux 2>/dev/null | grep -qF "tunelux-engel $imza" && return 0
-    nft list table inet tunelux >/dev/null 2>&1 && nft delete table inet tunelux
-    nft add table inet tunelux
-    nft add chain inet tunelux cikis '{ type filter hook output priority -20; policy accept; }'
-    nft add chain inet tunelux giris '{ type filter hook input priority -20; policy accept; }'
-    nft add rule inet tunelux cikis meta l4proto ipv6-icmp accept
-    nft add rule inet tunelux giris meta l4proto ipv6-icmp accept
-    nft add rule inet tunelux cikis udp dport 67 accept
-    nft add rule inet tunelux giris udp sport 67 accept
-    while read -r ag dev _k; do
+    local aglar imza aile ag dev cikis="" giris=""
+    aglar=$(engellenecek_aglar)
+    imza="tunelux-engel $(printf '%s' "$aglar" | sha256sum | cut -c1-16)"
+    nft list table inet tunelux 2>/dev/null | grep -qF "\"$imza\"" && return 0
+    while read -r aile ag dev; do
         [ -n "$ag" ] || continue
-        nft add rule inet tunelux cikis oifname "\"$dev\"" ip daddr "$ag" drop comment "\"tunelux-engel $imza\""
-        nft add rule inet tunelux cikis oifname "\"$dev\"" ip daddr 224.0.0.0/4 drop
-        nft add rule inet tunelux cikis oifname "\"$dev\"" ip6 daddr '{ fe80::/10, ff02::/16 }' drop
-        nft add rule inet tunelux giris iifname "\"$dev\"" ip saddr "$ag" drop
-        nft add rule inet tunelux giris iifname "\"$dev\"" ip6 saddr fe80::/10 drop
+        cikis+="oifname \"$dev\" $aile daddr $ag drop"$'\n'
+        giris+="iifname \"$dev\" $aile saddr $ag drop"$'\n'
     done <<EOF
 $aglar
+EOF
+    # yayınlar (yazıcı, TV bulma vb.) ve bağlantı yereli IPv6: her kart için bir kez
+    while read -r dev; do
+        [ -n "$dev" ] || continue
+        cikis+="oifname \"$dev\" ip daddr { 224.0.0.0/4, 255.255.255.255 } drop"$'\n'
+        cikis+="oifname \"$dev\" ip6 daddr { fe80::/10, ff00::/8 } drop"$'\n'
+        giris+="iifname \"$dev\" ip6 saddr fe80::/10 drop"$'\n'
+    done <<EOF
+$(printf '%s\n' "$aglar" | awk '{print $3}' | sort -u)
+EOF
+    # tek işlemde yüklenir: arada kuralsız an kalmaz, hata olursa eski tablo durur
+    nft -f - <<EOF
+table inet tunelux
+delete table inet tunelux
+table inet tunelux {
+    chain cikis {
+        type filter hook output priority -20; policy accept;
+        meta l4proto ipv6-icmp accept comment "$imza"
+        udp sport 68 udp dport 67 accept
+        udp sport 546 udp dport 547 accept
+        $cikis
+    }
+    chain giris {
+        type filter hook input priority -20; policy accept;
+        meta l4proto ipv6-icmp accept
+        udp sport 67 udp dport 68 accept
+        ip6 saddr fe80::/10 udp dport 546 accept
+        $giris
+    }
+}
 EOF
 }
 

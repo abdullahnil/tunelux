@@ -2,6 +2,10 @@
 set -e
 if [ "$1" = configure ]; then
     systemctl daemon-reload >/dev/null 2>&1 || true
-    systemctl enable --now tunelux-tailscale-uyum.service >/dev/null 2>&1 || true
     systemctl --global enable tunelux-guncelleme.timer >/dev/null 2>&1 || true
+    if [ -z "$2" ]; then     # first installation ($2: the version being upgraded from)
+        systemctl enable --now tunelux-tailscale-uyum.service >/dev/null 2>&1 || true
+    else                     # upgrade: run the new version, unless the user turned the service off
+        systemctl try-restart tunelux-tailscale-uyum.service >/dev/null 2>&1 || true
+    fi
 fi

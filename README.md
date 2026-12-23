@@ -9,7 +9,7 @@
   run <b>WireGuard</b> connections with the DNS you choose, and keep <b>Tailscale</b> working while a VPN is on.
 </p>
 
-<p align="center"><b>English</b> · <a href="README.tr.md">Türkçe</a> · <a href="https://abdullahnil.github.io/tunelux/">Website</a></p>
+<p align="center"><b>English</b> · <a href="README.tr.md">Türkçe</a> · <a href="https://tunelux.abdullahnil.com/">Website</a></p>
 
 <p align="center">
   <img src="docs/screenshots/window-dns.png" width="380" alt="Tunelux window: Windscribe, WireGuard connections with DNS choice, Tailscale">
@@ -29,7 +29,7 @@
 | **DNS** | From the connection file, Cloudflare, Quad9, Google, AdGuard, Mullvad, NextDNS (with your profile ID) or your own servers, optionally encrypted with DNS over TLS. The `DNS =` line of the saved `.conf` file is rewritten to match, so an exported file always reflects what is in use. |
 | **Tailscale** | A small system service keeps your Tailscale devices reachable while another VPN sends all traffic into its tunnel. Only Tailscale's own addresses are affected; everything else still goes through the VPN. |
 | **Top bar indicator** | On GNOME a small extension puts a pill in the top bar next to your other extensions: **[ ⏻ ][ WS ][ WG ][ CF ]**. Left click WS, WG or CF to turn Windscribe, WireGuard (the last connection used) or Cloudflare WARP on and off; the power button turns everything off, or the last used VPN on when everything is off. While on, the power button is green, WS purple, WG burgundy and CF orange. The parts follow the order of the main page, where you drag the rows by their ≡ handle (or press Alt+↑ / Alt+↓) to reorder them; Preferences → *VPNs in the top bar* shows only the first one, two … of them. Right click opens a menu with a switch for every connection. Simple icons by default, or the text *WS* / *WG* / *CF*, or a single tunnel icon that opens the menu on click and takes the least space (Preferences → Top bar look). It can sit on the left, in the center or on the right of the top bar (Preferences → Top bar position). Other desktops get a tray icon instead. |
-| **Updates** | Once a day Tunelux checks GitHub for a new version and shows a notification with an *Update* button; it installs the new .rpm, .deb or Arch package with your package manager. You can turn this off in Preferences. |
+| **Updates** | Once a day Tunelux checks GitHub for a new version and shows a notification with an *Update* button; it downloads the new .rpm, .deb or Arch package, checks its SHA-256 and installs it with your package manager. You can turn this off in Preferences. |
 | **Server name check** | Before a WireGuard connection is turned on, Tunelux checks that its server name resolves. If your DNS blocks it (answers `0.0.0.0`, as some NextDNS lists do for VPN domains), it tells you instead of "connecting" to nowhere. |
 | **Warning** | If a VPN is on that Tunelux does not manage (Mullvad, Proton VPN, NordVPN, OpenVPN …), Tunelux says so: two VPNs at the same time can mix up your traffic. |
 | **Dash shortcuts** | Right-click Tunelux in the dash or taskbar: *Windscribe on/off*, *WireGuard on/off* (the last connection used), *Cloudflare WARP on/off* and *Turn every VPN off*, each with a notification. |
@@ -42,13 +42,13 @@ tunnels that both want all traffic fight over the routes. This can be changed in
 ### Fedora / RHEL (.rpm)
 
 ```sh
-sudo dnf install ./tunelux-0.7.0-1.noarch.rpm
+sudo dnf install ./tunelux-*.noarch.rpm
 ```
 
 ### Debian / Ubuntu (.deb)
 
 ```sh
-sudo apt install ./tunelux_0.7.0_all.deb
+sudo apt install ./tunelux_*_all.deb
 ```
 
 ### Arch Linux / Manjaro / EndeavourOS
@@ -56,7 +56,7 @@ sudo apt install ./tunelux_0.7.0_all.deb
 Install the package from the release:
 
 ```sh
-sudo pacman -U ./tunelux-0.7.0-1-any.pkg.tar.zst
+sudo pacman -U ./tunelux-*-any.pkg.tar.zst
 ```
 
 or build it yourself with the PKGBUILD:
@@ -68,7 +68,8 @@ makepkg -si
 ```
 
 All packages are built from the release files; download them from the
-[Releases](https://github.com/abdullahnil/tunelux/releases) page.
+[Releases](https://github.com/abdullahnil/tunelux/releases) page and run the command in the
+folder you downloaded to.
 
 The package enables `tunelux-tailscale-uyum.service`. It does nothing until Tailscale is running.
 
@@ -104,7 +105,8 @@ git tag -a v1.2.3 -m "Tunelux 1.2.3" && git push origin v1.2.3
 ```
 
 GitHub Actions (`.github/workflows/surum.yml`) builds the .rpm, .deb and Arch packages, publishes
-the release and writes the source tarball's checksum into the PKGBUILD. *Actions → Release → Run
+the release with a `SHA256SUMS` file (Tunelux checks its own updates against it; keep the file and
+package names) and writes the source tarball's checksum into the PKGBUILD. *Actions → Release → Run
 workflow* is a dry run that only builds the packages.
 
 ## Screenshots
@@ -208,8 +210,9 @@ firewalls; nothing is sent to the devices.
 
 **Local network while a VPN is on** has three choices for every VPN: *Leave it to the VPN* (the
 default: Tunelux doesn't interfere), *Block* (for untrusted Wi-Fi: while a VPN is on, a table of
-Tunelux's own drops traffic to and from the local network, except DHCP and IPv6 neighbour
-discovery) and *Always allow* (or *Allow* next to the warning), which has the helper service:
+Tunelux's own drops traffic to and from the local network, IPv4 and IPv6, whatever addresses it
+uses, except DHCP and IPv6 neighbour discovery; a DNS server on that network, such as the router,
+is blocked too) and *Always allow* (or *Allow* next to the warning), which has the helper service:
 
 - add a route to each local network through its own Ethernet/Wi-Fi card, in a table of its own
   (7731), with a rule in front of every VPN's rules;
@@ -218,9 +221,9 @@ discovery) and *Always allow* (or *Allow* next to the warning), which has the he
   computer started (and mDNS) are let in, so others on the same network (a café's Wi-Fi) can't
   open connections to it.
 
-Only networks entirely inside 10.0.0.0/8, 172.16.0.0/12 or 192.168.0.0/16 count as local, so a
-network handing out an odd, wide subnet can't take public addresses out of the VPN. Leave the
-switch off on networks you don't trust.
+*Always allow* only lets in networks entirely inside 10.0.0.0/8, 172.16.0.0/12 or 192.168.0.0/16,
+so a network handing out an odd, wide subnet can't take public addresses out of the VPN. On
+networks you don't trust, choose *Block* instead.
 
 Everything else still goes through the VPN. If a remote network uses the same addresses (two
 192.168.1.x networks, common with home routers), the local one wins. To reach the printer at
@@ -319,6 +322,7 @@ tunelux on                       Turn the last used VPN on
 tunelux off                      Turn every VPN off
 tunelux tray                     Show the top bar icon
 tunelux quit                     Close the window and the tray icon (VPNs stay as they are)
+tunelux update                   Check for a new version and offer to install it
 ```
 
 Add `--notify` to show the result as a desktop notification (the dash shortcuts do this).

@@ -7,6 +7,7 @@ TR = {
     "English": "English",
     "Türkçe": "Türkçe",
     "Cancel": "Vazgeç",
+    "Apply": "Uygula",
     "Checking…": "Denetleniyor…",
     "Connected": "Bağlı",
     "Connecting…": "Bağlanıyor…",
@@ -149,6 +150,12 @@ TR = {
     "Installation was cancelled.": "Kurulum iptal edildi.",
     "The package manager reported an error.": "Paket yöneticisi bir hata bildirdi.",
     "The download is incomplete. Please try again.": "İndirme yarım kaldı. Lütfen yeniden dene.",
+    "Couldn't get the checksum of the new version, so nothing was installed. Try again later, or download it from the "
+    "releases page.":
+        "Yeni sürümün sağlama toplamı alınamadı, bu yüzden hiçbir şey kurulmadı. Daha sonra yeniden dene ya da "
+        "sürümler sayfasından indir.",
+    "The download doesn't match its checksum, so nothing was installed. Please try again.":
+        "İndirilen dosya sağlama toplamıyla eşleşmiyor, bu yüzden hiçbir şey kurulmadı. Lütfen yeniden dene.",
     "This release has no package for your system.": "Bu sürümde sisteminin paketi yok.",
     "Tunelux was not installed from a package; update it with git pull, or download the new version from the releases page.":
         "Tunelux bir paketle kurulmamış; git pull ile güncelle ya da yeni sürümü sürümler sayfasından indir.",
@@ -291,12 +298,20 @@ TR = {
     "Always allow": "Her zaman izin ver",
     "Block": "Engelle",
     "your setting": "senin ayarın",
-    "Allow: the printer, NAS and TV stay reachable, even if the VPN would cut them off (a remote network with the "
-    "same addresses then loses). Block: nothing on this network can be reached, for untrusted Wi-Fi. Asks for your "
-    "password once.":
-        "İzin ver: yazıcı, NAS ve TV, VPN kesecek olsa bile erişilebilir kalır (aynı adresleri kullanan uzak bir ağ "
-        "o zaman kaybeder). Engelle: bu ağdaki hiçbir şeye ulaşılamaz; güvenmediğin Wi-Fi'ler için. Parolan bir kez "
-        "istenir.",
+    "Tunelux doesn't interfere. WireGuard and Cloudflare WARP usually leave the local network reachable; Windscribe's "
+    "firewall blocks it.":
+        "Tunelux karışmaz. WireGuard ve Cloudflare WARP yerel ağı genelde açık bırakır; Windscribe'ın güvenlik duvarı "
+        "keser.",
+    "The printer, NAS and TV stay reachable, even if the VPN would cut them off. A remote network with the same "
+    "addresses then can't be reached.":
+        "Yazıcı, NAS ve TV, VPN kesecek olsa bile erişilebilir kalır. Aynı adresleri kullanan uzak bir ağa o zaman "
+        "ulaşılamaz.",
+    "For untrusted Wi-Fi: nothing on this network can be reached, and devices on it can't connect to this computer. "
+    "The internet keeps working through the VPN.":
+        "Güvenmediğin Wi-Fi'ler için: bu ağdaki hiçbir şeye ulaşılamaz, ağdaki cihazlar da bu bilgisayara bağlanamaz. "
+        "İnternet VPN üzerinden çalışmaya devam eder.",
+    "The printer, NAS and TV on the network you are on. You'll be asked for your password once.":
+        "Bulunduğun ağdaki yazıcı, NAS ve TV için. Parolan bir kez istenir.",
     "Local network blocked by {vpn} · printer, NAS, TV": "Yerel ağ {vpn} tarafından engelli · yazıcı, NAS, TV",
     "Local network reachable · {networks}": "Yerel ağ erişilebilir · {networks}",
 

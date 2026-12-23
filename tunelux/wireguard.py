@@ -6,7 +6,9 @@ each imported .conf file and rewrites its DNS line whenever the DNS choice chang
 so the file always matches what is in use and can be exported again.
 
 Connections created by other VPN apps (Windscribe's utun420, Tailscale) exist only in
-memory (/run/NetworkManager); they are left alone.
+memory (/run/NetworkManager); they are left alone. On Ubuntu 23.10 and later saved
+connections are under /run too: NetworkManager keeps them in /etc/netplan, and netplan
+writes the profile as /run/NetworkManager/system-connections/netplan-….nmconnection.
 """
 
 import ipaddress
@@ -41,6 +43,10 @@ def _ayir(satir: str) -> list[str]:
     return alanlar
 
 
+# kalıcı bağlantıların dosyaları (eklentideki KALICI_YOLLAR ile aynı); ikincisi Ubuntu'nun netplan'i
+KALICI_YOLLAR = ("/etc/", "/run/NetworkManager/system-connections/netplan-")
+
+
 def nm_var() -> bool:
     return ortak.var_mi("nmcli")
 
@@ -51,7 +57,7 @@ def baglantilar() -> list[dict]:
     sonuc = []
     for satir in cikti.splitlines():
         alan = _ayir(satir)
-        if len(alan) < 6 or alan[2] != "wireguard" or not alan[5].startswith("/etc/"):
+        if len(alan) < 6 or alan[2] != "wireguard" or not alan[5].startswith(KALICI_YOLLAR):
             continue
         ad, uuid = alan[0], alan[1]
         ayrinti = calistir(["nmcli", "-t", "-g", "ipv4.dns,ipv6.dns,connection.dns-over-tls",

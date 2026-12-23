@@ -4,8 +4,9 @@
 #   2. builds the .rpm and .deb in a Fedora container (paketleme/paketle.sh)
 #   3. builds the Arch package in an Arch container from the tag's source tarball
 #      (the same file the PKGBUILD downloads, so its checksum is the real one)
-#   4. publishes the release; the notes come from paketleme/notlar/<version>.md, or the
-#      version's entry in paketleme/tunelux.spec when there is no such file
+#   4. publishes the release with a SHA256SUMS file (Tunelux checks its updates against it);
+#      the notes come from paketleme/notlar/<version>.md, or the version's entry in
+#      paketleme/tunelux.spec when there is no such file
 #   5. writes the tarball's checksum into paketleme/arch/PKGBUILD on main
 #
 # Run by hand (Actions → Release → Run workflow) it only builds the packages and keeps
@@ -122,8 +123,10 @@ jobs:
           cat notlar.md
       - name: Publish
         run: |
-          gh release create "v$SURUM" --title "Tunelux $SURUM" --notes-file notlar.md \
-            paketler/rpm-deb/* "paketler/arch/tunelux-$SURUM-1-any.pkg.tar.zst"
+          mkdir yayin
+          cp paketler/rpm-deb/* "paketler/arch/tunelux-$SURUM-1-any.pkg.tar.zst" yayin/
+          (cd yayin && sha256sum tunelux* > SHA256SUMS && cat SHA256SUMS)
+          gh release create "v$SURUM" --title "Tunelux $SURUM" --notes-file notlar.md yayin/*
       - name: PKGBUILD checksum on main
         run: |
           cp paketler/arch/PKGBUILD paketleme/arch/PKGBUILD

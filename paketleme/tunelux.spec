@@ -68,6 +68,19 @@ systemctl daemon-reload >/dev/null 2>&1 || :
 /usr/share/plasma/plasmoids/io.github.abdullahnil.tunelux/
 
 %changelog
+* Wed Dec 23 2026 abdullahnil - 0.12.1-1
+- Security: "Block" (local network while a VPN is on) covers every directly connected
+  network, not only 10.x, 172.16-31.x and 192.168.x, and IPv6 addresses other than
+  link-local ones; the DHCP exception no longer lets other UDP packets in
+- Security: updates are checked against their SHA-256 before they are installed
+- Ubuntu 23.10 and later: WireGuard connections are listed (NetworkManager keeps them
+  in netplan there)
+- "Turn every VPN off" goes on with the other VPNs when one of them can't be turned off
+- Debian/Ubuntu: an upgrade restarts the helper service, so fixes in it apply right away,
+  and no longer turns it back on if you turned it off
+- "Local network while a VPN is on" opens a dialog that explains each choice; the row shows
+  the current one in full instead of cutting it off
+
 * Wed Dec 09 2026 abdullahnil - 0.12.0-1
 - Local network while a VPN is on: Leave it to the VPN (default), Always allow (the old
   switch) or Block, for untrusted Wi-Fi: while a VPN is on, traffic to and from the local

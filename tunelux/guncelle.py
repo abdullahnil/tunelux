@@ -8,11 +8,16 @@ on how Tunelux was installed:
 - Arch package      → the new .pkg.tar.zst is installed with pacman (via pkexec)
 - from source       → the release page is opened; `git pull` updates the checkout
 
+The package's SHA-256 is checked before it is handed to the package manager: GitHub's API
+lists it, and each release also has a SHA256SUMS file for when the API refuses to answer.
+Without a checksum, or with a different one, nothing is installed.
+
 The check runs at most once a day: from tunelux-guncelleme.timer (a systemd user
 timer that shows a desktop notification) and when the window opens. The GNOME
 extension never checks by itself; it only shows what the last check found.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -44,7 +49,8 @@ def _istek(url: str, kabul: str = "application/vnd.github+json"):
 
 
 def son_surum() -> dict:
-    """Latest release: {"surum", "notlar", "sayfa", "paketler": {"rpm"|"deb"|"arch": {"ad","url","boyut"}}}.
+    """Latest release: {"surum", "notlar", "sayfa",
+                     "paketler": {"rpm"|"deb"|"arch": {"ad","url","boyut","sha256"}}}.
 
     Asks GitHub's API first (it has the release notes and file sizes). Without a login the API
     allows 60 requests an hour per IP address, and VPNs such as Cloudflare WARP share one
@@ -65,7 +71,8 @@ def _api_ile() -> dict:
     for a in veri.get("assets", []):
         tur = next((t for t, u in UZANTILAR.items() if a["name"].endswith(u)), None)
         if tur:
-            paketler[tur] = {"ad": a["name"], "url": a["browser_download_url"], "boyut": a.get("size", 0)}
+            paketler[tur] = {"ad": a["name"], "url": a["browser_download_url"], "boyut": a.get("size", 0),
+                             "sha256": (a.get("digest") or "").removeprefix("sha256:")}
     return {
         "surum": veri["tag_name"].lstrip("v"),
         "notlar": veri.get("body") or "",
@@ -169,17 +176,39 @@ def kurulum_turu() -> str:
     return "bilinmiyor"
 
 
-def _indir(url: str, hedef: Path, ilerleme=None, beklenen: int = 0) -> None:
+def beklenen_ozet(paket: dict) -> str:
+    """Paketin SHA-256'sı: GitHub'ın API'si verdiyse o, yoksa sürümle yayınlanan SHA256SUMS dosyasından.
+    Bulunamazsa RuntimeError: denetlenemeyen paket kurulmaz."""
+    if re.fullmatch(r"[0-9a-f]{64}", paket.get("sha256") or ""):
+        return paket["sha256"]
+    try:
+        with _istek(paket["url"].rsplit("/", 1)[0] + "/SHA256SUMS", kabul="*/*") as yanit:
+            liste = yanit.read(64 * 1024).decode("utf-8", errors="replace")
+    except OSError:   # HTTPError ve URLError de OSError'dır
+        liste = ""
+    for satir in liste.splitlines():
+        ozet, _bosluk, ad = satir.partition("  ")
+        if ad == paket["ad"] and re.fullmatch(r"[0-9a-f]{64}", ozet):
+            return ozet
+    raise RuntimeError(_("Couldn't get the checksum of the new version, so nothing was installed. Try again "
+                         "later, or download it from the releases page."))
+
+
+def _indir(url: str, hedef: Path, ilerleme=None, beklenen: int = 0) -> str:
+    """Dosyayı indirir; SHA-256'sını döndürür."""
+    ozet = hashlib.sha256()
     with _istek(url, kabul="*/*") as yanit, open(hedef, "wb") as f:
         toplam = int(yanit.headers.get("Content-Length") or beklenen or 0)
         alinan = 0
         while parca := yanit.read(256 * 1024):
             f.write(parca)
+            ozet.update(parca)
             alinan += len(parca)
             if ilerleme and toplam:
                 ilerleme(min(1.0, alinan / toplam))
     if beklenen and hedef.stat().st_size != beklenen:
         raise RuntimeError(_("The download is incomplete. Please try again."))
+    return ozet.hexdigest()
 
 
 def kur(bilgi: dict, ilerleme=None, durum=None) -> None:
@@ -196,7 +225,10 @@ def kur(bilgi: dict, ilerleme=None, durum=None) -> None:
     try:
         dosya = is_klasoru / paket["ad"]
         durum(_("Downloading {file}…").format(file=paket["ad"]))
-        _indir(paket["url"], dosya, ilerleme, paket.get("boyut", 0))
+        beklenen = beklenen_ozet(paket)
+        if _indir(paket["url"], dosya, ilerleme, paket.get("boyut", 0)) != beklenen:
+            raise RuntimeError(_("The download doesn't match its checksum, so nothing was installed. "
+                                 "Please try again."))
         os.chmod(is_klasoru, 0o755)      # the package manager runs as root and must read it
         os.chmod(dosya, 0o644)
         durum(_("Installing… (you'll be asked for your password)"))

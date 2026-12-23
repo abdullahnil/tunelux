@@ -144,7 +144,7 @@ def durum(ws: dict | None, wg: list[dict], wp: dict | None) -> dict:
             engelleyen.add(kimlik)
     if d.get("engel_etkin") and acik:
         engelleyen.add("kullanici")   # "Engelle": senin ayarın
-    kip_ = "engel" if d.get("engel") else ("izin" if d.get("koruma") else "vpn") if d else kip()
-    return {"aglar": aglar, "kip": kip_, "koruma": bool(d.get("koruma")) if d else koruma_acik(),
+    # kip işaretlerden okunur: servis yeni ayarı kendi dosyasına bir iki saniye sonra yazar
+    return {"aglar": aglar, "kip": kip(), "koruma": bool(d.get("koruma")) if d else koruma_acik(),
             "vpn": {k: k not in engelleyen for k in acik},
             "engelleyenler": sorted(engelleyen)}
