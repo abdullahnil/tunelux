@@ -306,6 +306,13 @@ TR = {
     "addresses then can't be reached.":
         "Yazıcı, NAS ve TV, VPN kesecek olsa bile erişilebilir kalır. Aynı adresleri kullanan uzak bir ağa o zaman "
         "ulaşılamaz.",
+    "Always allow · devices can connect to this computer too":
+        "Her zaman izin ver · cihazlar da bu bilgisayara bağlanabilir",
+    "Let devices on this network connect to this computer": "Bu ağdaki cihazlar bu bilgisayara bağlanabilsin",
+    "For LocalSend, KDE Connect, Syncthing… Needed with Windscribe and WARP, whose firewalls block incoming "
+    "connections. Your system's own firewall still applies.":
+        "LocalSend, KDE Connect, Syncthing… için. Windscribe ve WARP'ta gerekir; güvenlik duvarları gelen bağlantıları "
+        "keser. Sisteminin kendi güvenlik duvarı yine geçerlidir.",
     "For untrusted Wi-Fi: nothing on this network can be reached, and devices on it can't connect to this computer. "
     "The internet keeps working through the VPN.":
         "Güvenmediğin Wi-Fi'ler için: bu ağdaki hiçbir şeye ulaşılamaz, ağdaki cihazlar da bu bilgisayara bağlanamaz. "

@@ -160,8 +160,9 @@ local call to the service, so it costs nothing and starts nothing.
   `warp-svc`; you are asked for your password once. As it comes from a repository, it is updated
   with the rest of your system.
 - **Set up**: a dialog links to Cloudflare's Terms of Service and Privacy Policy. Only when you press
-  *Accept and register* does Tunelux run `warp-cli --accept-tos registration new`; it never accepts
-  the terms on its own.
+  *Accept and register* does Tunelux record that for `warp-cli` (in `~/.local/share/warp/`, where its
+  own question in a terminal does) and run `warp-cli registration new`; it never accepts the terms on
+  its own.
 - **Settings** (`warp-cli mode`, `dns families`, `tunnel protocol`, `registration license`) are kept
   in Tunelux's settings and applied to the service when you change them.
 - The two *All traffic* modes differ only in DNS: *WARP's DNS (1.1.1.1)* or *your own DNS*.
@@ -215,11 +216,20 @@ uses, except DHCP and IPv6 neighbour discovery; a DNS server on that network, su
 is blocked too) and *Always allow* (or *Allow* next to the warning), which has the helper service:
 
 - add a route to each local network through its own Ethernet/Wi-Fi card, in a table of its own
-  (7731), with a rule in front of every VPN's rules;
-- add allow rules to Windscribe's and WARP's firewalls for those networks and multicast DNS (so
-  printers are found), on those interfaces only. Incoming, only replies to connections your
-  computer started (and mDNS) are let in, so others on the same network (a café's Wi-Fi) can't
-  open connections to it.
+  (7731), with a rule in front of every VPN's rules. The addresses devices use to find each other
+  (224.0.0.x, 239.255.255.250 and 255.255.255.255) go the same way, so LocalSend sees your other
+  devices; if it was already open when you chose *Always allow* or turned the VPN on, restart it;
+- add allow rules to Windscribe's and WARP's firewalls for those networks and addresses, on those
+  interfaces only. Incoming, only replies to connections your computer started and mDNS (so printers
+  are found) are let in, so those firewalls keep others on the same network (a café's Wi-Fi) from
+  opening connections to it.
+
+Programs that other devices connect to, such as LocalSend, KDE Connect or Syncthing, need one more
+thing with Windscribe or WARP: tick *Let devices on this network connect to this computer* under
+*Always allow* (off by default). Those two firewalls then let in everything from the local network,
+and your system's own firewall (firewalld, ufw) decides, as it does without a VPN. WireGuard
+connections have no such firewall, so *Always allow* is enough there. Do this on every computer that
+has a VPN on.
 
 *Always allow* only lets in networks entirely inside 10.0.0.0/8, 172.16.0.0/12 or 192.168.0.0/16,
 so a network handing out an odd, wide subnet can't take public addresses out of the VPN. On
@@ -295,9 +305,9 @@ interface except its own. The `tunelux-tailscale-uyum` service:
 
 Table 52 only contains routes to your actual Tailscale devices, so nothing else bypasses the VPN.
 
-The same helper also does WARP's DNS and *Keep the local network*; each job has its own file in
-`/etc/tunelux` (`tailscale-kapali`, `warp-dns`, `yerel`), so turning Tailscale compatibility off
-only removes the Tailscale rules. It runs nothing on a timer: it sleeps until a firewall rule, a
+The same helper also does WARP's DNS and *Local network while a VPN is on*; each setting has its own
+file in `/etc/tunelux` (`tailscale-kapali`, `warp-dns`, `yerel`, `yerel-gelen`, `yerel-engel`), so
+turning Tailscale compatibility off only removes the Tailscale rules. It runs nothing on a timer: it sleeps until a firewall rule, a
 network interface, a route or a routing rule changes (`nft monitor`, `ip monitor`), or until
 Tunelux changes a setting, and checks once every 2 minutes at most otherwise. Stop it with
 `sudo systemctl disable --now tunelux-tailscale-uyum`; its rules are removed when it stops.

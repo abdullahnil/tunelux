@@ -143,8 +143,9 @@ servisi ve `warp-cli`) yapar, Tunelux onu `warp-cli` ile yönetir. Durumu sormak
   `warp-svc` servisini başlatır; parolan bir kez istenir. Depodan geldiği için sistemin geri
   kalanıyla birlikte güncellenir.
 - **Kayıt**: bir pencere Cloudflare'in Hizmet Şartları'na ve Gizlilik Politikası'na bağlantı verir.
-  Tunelux `warp-cli --accept-tos registration new` komutunu yalnızca sen *Kabul et ve kaydol*'a
-  basınca çalıştırır; şartları hiçbir zaman kendi başına kabul etmez.
+  Tunelux yalnızca sen *Kabul et ve kaydol*'a basınca kabulünü `warp-cli` için kaydeder (terminaldeki
+  kendi sorusunun yazdığı yere, `~/.local/share/warp/`) ve `warp-cli registration new` komutunu
+  çalıştırır; şartları hiçbir zaman kendi başına kabul etmez.
 - **Ayarlar** (`warp-cli mode`, `dns families`, `tunnel protocol`, `registration license`) Tunelux'un
   ayarlarında tutulur ve değiştirdiğinde servise uygulanır.
 - İki *Tüm trafik* kipi yalnızca DNS'te ayrılır: *WARP'ın DNS'iyle (1.1.1.1)* ya da *kendi DNS'inle*.
@@ -199,11 +200,20 @@ bulma hariç. O ağdaki bir DNS sunucusu, ör. modem, de kesilir) ve *Her zaman 
 yanındaki *İzin ver*); sonuncusu yardımcı servise şunları yaptırır:
 
 - her yerel ağa kendi Ethernet/Wi-Fi kartından giden bir rota, kendine ait bir tabloda (7731),
-  her VPN'in kurallarının önünde bir kuralla;
-- Windscribe'ın ve WARP'ın güvenlik duvarına o ağlar ve yazıcıların bulunması için çok noktaya
-  DNS (mDNS) için, yalnızca o arayüzlerde izin kuralları. Gelen trafikte yalnızca bilgisayarının
-  başlattığı bağlantıların yanıtları (ve mDNS) içeri alınır; aynı ağdaki başkaları (kafe Wi-Fi'si)
-  bilgisayarına bağlantı açamaz.
+  her VPN'in kurallarının önünde bir kuralla. Cihazların birbirini bulduğu adresler (224.0.0.x,
+  239.255.255.250 ve 255.255.255.255) de aynı yoldan gider; böylece LocalSend diğer cihazlarını
+  görür. *Her zaman izin ver*'i seçtiğinde ya da VPN'i açtığında LocalSend zaten açıksa yeniden başlat;
+- Windscribe'ın ve WARP'ın güvenlik duvarına o ağlar ve adresler için, yalnızca o arayüzlerde izin
+  kuralları. Gelen trafikte yalnızca bilgisayarının başlattığı bağlantıların yanıtları ve mDNS
+  (yazıcıların bulunması için) içeri alınır; böylece bu duvarlar aynı ağdaki başkalarının (kafe
+  Wi-Fi'si) bilgisayarına bağlantı açmasını önler.
+
+LocalSend, KDE Connect ya da Syncthing gibi diğer cihazların sana bağlandığı programlar, Windscribe
+ve WARP'ta bir şey daha ister: *Her zaman izin ver*'in altındaki *Bu ağdaki cihazlar bu bilgisayara
+bağlanabilsin* kutusunu işaretle (varsayılan olarak kapalı). O zaman bu iki güvenlik duvarı yerel
+ağdan gelen her şeyi geçirir ve VPN'siz olduğu gibi sisteminin kendi güvenlik duvarı (firewalld, ufw)
+karar verir. WireGuard bağlantılarında böyle bir duvar yoktur; orada *Her zaman izin ver* yeter. Bunu
+VPN'i açık olan her bilgisayarda yap.
 
 *Her zaman izin ver* yalnızca tamamen 10.0.0.0/8, 172.16.0.0/12 ya da 192.168.0.0/16 içinde kalan
 ağlara izin verir; böylece tuhaf, geniş bir alt ağ veren bir ağ genel adresleri VPN'in dışına
@@ -278,8 +288,8 @@ kendi arayüzü dışındaki her şeyi engeller. `tunelux-tailscale-uyum` servis
 Tablo 52'de yalnızca gerçek Tailscale cihazlarına giden rotalar vardır; başka hiçbir trafik
 VPN'i atlamaz.
 
-Aynı servis WARP'ın DNS'ini ve *Yerel ağı koru*'yu da yapar; her işin `/etc/tunelux` altında kendi
-dosyası vardır (`tailscale-kapali`, `warp-dns`, `yerel`), bu yüzden Tailscale uyumunu kapatmak
+Aynı servis WARP'ın DNS'ini ve *VPN açıkken yerel ağ*'ı da yapar; her ayarın `/etc/tunelux` altında kendi
+dosyası vardır (`tailscale-kapali`, `warp-dns`, `yerel`, `yerel-gelen`, `yerel-engel`), bu yüzden Tailscale uyumunu kapatmak
 yalnızca Tailscale kurallarını kaldırır. Zamanlayıcıyla hiçbir şey çalıştırmaz: bir güvenlik
 duvarı kuralı, ağ arayüzü, rota ya da yönlendirme kuralı değişene (`nft monitor`, `ip monitor`)
 ya da Tunelux bir ayarı değiştirene kadar uyur; aksi hâlde en fazla 2 dakikada bir bakar.

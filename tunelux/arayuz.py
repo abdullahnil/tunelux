@@ -650,7 +650,7 @@ class Pencere(Adw.ApplicationWindow):
                         "to this computer. The internet keeps working through the VPN.")),
         }
         self.yerel_satiri = Adw.ActionRow(title=_("Local network while a VPN is on"),
-                                          subtitle=self._yerel_kipler[yerel.kip()][0], activatable=True)
+                                          subtitle=self._yerel_ozet(), activatable=True)
         self.yerel_satiri.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
         self.yerel_satiri.connect("activated", lambda *_a: self._yerel_kipi_sor())
         yerel_grubu.add(self.yerel_satiri)
@@ -1008,7 +1008,7 @@ class Pencere(Adw.ApplicationWindow):
     def _yereli_goster(self):
         """Açık VPN'lerle yerel ağ erişilebilir mi: durum alanının altında tek satır."""
         # satır gerçek ayarı göstersin (başka yerden, ör. komut satırından değişmiş olabilir)
-        self.yerel_satiri.set_subtitle(self._yerel_kipler[yerel.kip()][0])
+        self.yerel_satiri.set_subtitle(self._yerel_ozet())
         vpn = {k: v for k, v in self._yerel.get("vpn", {}).items() if v is not None}
         aglar = ", ".join(self._yerel.get("aglar", []))
         # VPN kapalıyken de görünür: bir Tailscale alt ağ rotası yerel ağı kesebilir
@@ -1026,9 +1026,15 @@ class Pencere(Adw.ApplicationWindow):
         self.yerel_izin.set_visible(bool(engelli) and self._yerel.get("kip") == "vpn")
         self.yerel_kutusu.set_visible(True)
 
+    def _yerel_ozet(self) -> str:
+        if yerel.gelen_acik():
+            return _("Always allow · devices can connect to this computer too")
+        return self._yerel_kipler[yerel.kip()][0]
+
     def _yerel_kipi_sor(self):
         """VPN açıkken yerel ağ: üç seçenek, her biri kendi açıklamasıyla ayrı bir pencerede."""
         simdiki = yerel.kip()
+        gelen = Gtk.CheckButton(valign=Gtk.Align.CENTER, margin_start=24, active=yerel.gelen_acik())
         liste = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
         dugmeler: dict[str, Gtk.CheckButton] = {}
         for kip, (ad, aciklama) in self._yerel_kipler.items():
@@ -1039,6 +1045,15 @@ class Pencere(Adw.ApplicationWindow):
             satir.set_activatable_widget(dugme)
             liste.append(satir)
             dugmeler[kip] = dugme
+            if kip == "izin":   # onun alt seçeneği; yalnızca o seçiliyken görünür
+                alt_satir = Adw.ActionRow(
+                    title=_("Let devices on this network connect to this computer"),
+                    subtitle=_("For LocalSend, KDE Connect, Syncthing… Needed with Windscribe and WARP, whose firewalls "
+                               "block incoming connections. Your system's own firewall still applies."))
+                alt_satir.add_prefix(gelen)
+                alt_satir.set_activatable_widget(gelen)
+                dugme.bind_property("active", alt_satir, "visible", GObject.BindingFlags.SYNC_CREATE)
+                liste.append(alt_satir)
         dlg = Adw.AlertDialog(heading=_("Local network while a VPN is on"),
                               body=_("The printer, NAS and TV on the network you are on. You'll be asked for your "
                                      "password once."))
@@ -1051,18 +1066,19 @@ class Pencere(Adw.ApplicationWindow):
 
         def yanit(_d, r):
             secilen = next(k for k, d in dugmeler.items() if d.get_active())
-            if r == "uygula" and secilen != yerel.kip():
-                self._yerel_kipi_uygula(secilen)
+            gelsin = secilen == "izin" and gelen.get_active()
+            if r == "uygula" and (secilen, gelsin) != (yerel.kip(), yerel.gelen_acik()):
+                self._yerel_kipi_uygula(secilen, gelsin)
         dlg.connect("response", yanit)
         dlg.present(self)
 
-    def _yerel_kipi_uygula(self, secilen: str):
+    def _yerel_kipi_uygula(self, secilen: str, gelen: bool = False):
         self.yerel_satiri.set_sensitive(False)
         self.yerel_izin.set_sensitive(False)
 
         def son(_x=None):
             self.yerel_satiri.set_sensitive(True)
-            self.yerel_satiri.set_subtitle(self._yerel_kipler[yerel.kip()][0])
+            self.yerel_satiri.set_subtitle(self._yerel_ozet())
             self.yerel_izin.set_sensitive(True)
             # yardımcı servis değişikliği birkaç saniye içinde uygular
             GLib.timeout_add_seconds(3, lambda: (self.yenile(ws=True), GLib.SOURCE_REMOVE)[1])
@@ -1070,7 +1086,7 @@ class Pencere(Adw.ApplicationWindow):
         def hata(e):
             son()
             self.bildir(_("Cancelled") if str(e) == "cancelled" else str(e))
-        arka_planda(lambda: yerel.kip_ayarla(secilen), son, hata)
+        arka_planda(lambda: yerel.kip_ayarla(secilen, gelen), son, hata)
 
     def _guc_tiklandi(self):
         acik = self._herhangi_acik

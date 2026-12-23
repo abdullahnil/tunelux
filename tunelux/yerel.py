@@ -9,7 +9,9 @@ Two things can cut it off, whatever the VPN:
 
 "Keep the local network" (/etc/tunelux/yerel) has the root helper (tunelux-tailscale-uyum)
 fix both: a route to each local network through its own card in a table of its own (7731),
-with a rule in front of every VPN's rules, and allow rules in those firewalls.
+with a rule in front of every VPN's rules, and allow rules in those firewalls. Incoming, those
+let in only replies and mDNS, unless "Let devices on this network connect to this computer"
+(/etc/tunelux/yerel-gelen) is on too.
 
 The checks here are cheap: one `ip route get` per local network and the helper's state
 file /run/tunelux/yerel.json. Nothing is sent to the devices.
@@ -33,6 +35,7 @@ GUVENLIK_DUVARLARI = {"ws": "windscribe", "cf": "cloudflare-warp"}
 
 
 ENGEL_ISARETI = "yerel-engel"
+GELEN_ISARETI = "yerel-gelen"       # yalnız "izin" kipinde: ağdaki cihazlar da bu bilgisayara bağlanabilsin
 KIPLER = ("vpn", "izin", "engel")   # VPN'e bırak | her zaman izin ver | engelle
 
 
@@ -46,10 +49,15 @@ def kip() -> str:
     return "izin" if koruma_acik() else "vpn"
 
 
-def kip_ayarla(yeni: str) -> None:
+def gelen_acik() -> bool:
+    return kip() == "izin" and ortak.isaret_var(GELEN_ISARETI)
+
+
+def kip_ayarla(yeni: str, gelen: bool = False) -> None:
+    """gelen yalnızca "izin" kipinde anlamlı; başka kipe geçince kapanır, geri dönünce kendiliğinden açılmaz."""
     if yeni not in KIPLER:
         raise ValueError(yeni)
-    isaretler = {ISARET: yeni == "izin", ENGEL_ISARETI: yeni == "engel"}
+    isaretler = {ISARET: yeni == "izin", ENGEL_ISARETI: yeni == "engel", GELEN_ISARETI: yeni == "izin" and gelen}
     if ortak.isaret_var(ESKI_ISARET):
         isaretler[ESKI_ISARET] = False
     ortak.isaretleri_ayarla(isaretler)

@@ -68,6 +68,15 @@ systemctl daemon-reload >/dev/null 2>&1 || :
 /usr/share/plasma/plasmoids/io.github.abdullahnil.tunelux/
 
 %changelog
+* Wed Dec 23 2026 abdullahnil - 0.12.2-1
+- Cloudflare WARP: "Accept and register" works on a computer that never used WARP. The
+  computer was registered, but warp-cli refused every later command and the row stayed at
+  "Installed, set it up to use it"
+- "Always allow" (local network while a VPN is on): devices find each other too (local
+  multicast and broadcast no longer go into the VPN), as LocalSend needs
+- New option under "Always allow", off by default: let devices on this network connect to
+  this computer (LocalSend, KDE Connect, Syncthing) through Windscribe's and WARP's firewalls
+
 * Wed Dec 23 2026 abdullahnil - 0.12.1-1
 - Security: "Block" (local network while a VPN is on) covers every directly connected
   network, not only 10.x, 172.16-31.x and 192.168.x, and IPv6 addresses other than

@@ -28,7 +28,9 @@ SARTLAR = "https://www.cloudflare.com/application/terms/"
 GIZLILIK = "https://www.cloudflare.com/application/privacypolicy/"
 VEKIL_PORTU = 40000         # SOCKS5 vekil kipinde warp-svc'nin dinlediği yerel port
 
-# warp-cli, şartların kabul edildiğini kullanıcının kendi veri klasöründe tutar
+# warp-cli, şartların kabul edildiğini kullanıcının kendi veri klasöründe tutar; bu dosya yoksa her
+# komutu reddeder. Dosyayı yalnızca terminalde sorduğu soruya "y" denince yazar: --accept-tos o tek
+# komut için geçerlidir, kaydetmez (2026.9)
 _veri = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
 SARTLAR_DOSYASI = _veri / "warp" / "accepted-tos.txt"
 
@@ -112,11 +114,8 @@ def tunel_kipinde() -> bool:
     return ayarlar()["mod"] in TUNEL_KIPLERI
 
 
-def _cli(*arg: str, zaman_asimi: float = 15, sartlari_kabul: bool = False) -> str:
-    komut = ["warp-cli", "--no-ansi"]
-    if sartlari_kabul:
-        komut.append("--accept-tos")   # yalnızca kullanıcı şartları pencerede kabul ettiyse
-    return calistir(komut + list(arg), zaman_asimi=zaman_asimi)
+def _cli(*arg: str, zaman_asimi: float = 15) -> str:
+    return calistir(["warp-cli", "--no-ansi", *arg], zaman_asimi=zaman_asimi)
 
 
 def durum_ayikla(cikti: str) -> dict:
@@ -196,8 +195,16 @@ def hesap() -> str:
 
 
 def kaydol() -> None:
-    """Bu cihazı WARP'a kaydeder. Yalnızca kullanıcı Cloudflare'in şartlarını pencerede kabul edince çağrılır."""
-    _cli("registration", "new", zaman_asimi=60, sartlari_kabul=True)
+    """Bu cihazı WARP'a kaydeder. Yalnızca kullanıcı Cloudflare'in şartlarını pencerede kabul edince çağrılır.
+
+    Kabul, warp-cli'nin kendi dosyasına onun yazdığı gibi yazılır. Cihaz zaten kayıtlıysa (0.12.1 ve
+    öncesinde kayıt olup kabul kaydedilmediği için burada kalanlar) yeniden kaydedilmez: warp-cli
+    "Old registration is still around" diye reddeder."""
+    if not sartlar_kabul_edildi():
+        SARTLAR_DOSYASI.parent.mkdir(parents=True, exist_ok=True)
+        SARTLAR_DOSYASI.write_text("yes", encoding="utf-8")
+    if not durum()["kayitli"]:
+        _cli("registration", "new", zaman_asimi=60)
     ayarlari_uygula()
 
 

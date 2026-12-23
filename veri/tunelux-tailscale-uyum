@@ -22,9 +22,13 @@
 #    interfaces) stay reachable, whatever the VPN does:
 #    - routing: a route to each of them through its own interface, in a table of ours
 #      (7731), with a rule in front of every VPN's rules (WireGuard connections that route
-#      the same addresses, Tailscale subnet routes, …);
+#      the same addresses, Tailscale subnet routes, …). The addresses devices use to find
+#      each other (local multicast and broadcast: LocalSend, TVs, printers) go the same way;
 #    - firewalls: allow rules in Windscribe's and Cloudflare WARP's firewall, for those
-#      networks and multicast DNS (for finding printers), on those interfaces only.
+#      networks and addresses, on those interfaces only. Incoming, only replies and multicast
+#      DNS (for finding printers), unless /etc/tunelux/yerel-gelen exists: then devices on
+#      those networks can open connections too (LocalSend, KDE Connect, …), as far as the
+#      system's own firewall lets them.
 #    Everything else still goes through the VPN.
 #
 # Windscribe and WARP rewrite their firewall on every connection, so the allow rules are
@@ -38,8 +42,12 @@ ISARETLER=/etc/tunelux
 TAILSCALE_KAPALI=$ISARETLER/tailscale-kapali
 WARP_DNS_ISARETI=$ISARETLER/warp-dns
 YEREL_ISARETI=$ISARETLER/yerel
+GELEN_ISARETI=$ISARETLER/yerel-gelen   # yerel ağdaki cihazlar da bağlantı açabilsin (yalnız YEREL_ISARETI ile)
 ESKI_YEREL_ISARETI=$ISARETLER/windscribe-yerel   # 0.10.0'ın adı
 YEREL_TABLO=7731
+# Cihazların birbirini bulduğu adresler: yönlendiriciden geçmeyen çok noktaya yayın (mDNS 224.0.0.251,
+# LocalSend 224.0.0.167 …), SSDP (TV, medya sunucusu) ve yayın. VPN açıkken bunlar da tünele giderdi.
+KESIF="224.0.0.0/24 239.255.255.250 255.255.255.255"
 ENGEL_ISARETI=$ISARETLER/yerel-engel   # "Engelle": VPN açıkken yerel ağ kapalı
 DURUM_DOSYASI=/run/tunelux/yerel.json
 
@@ -89,7 +97,7 @@ tailscale_kurallarini_kaldir() {
 yerel_kurallarini_kaldir() {
     local oncelik
     while oncelik=$(ip -4 rule show | awk -v t="lookup $YEREL_TABLO" 'index($0,t){sub(":","",$1); print $1; exit}') && [ -n "$oncelik" ]; do
-        ip -4 rule del priority "$oncelik" || break
+        ip -4 rule del priority "$oncelik" lookup "$YEREL_TABLO" || break
     done
     ip -4 route flush table "$YEREL_TABLO" 2>/dev/null || true
     etiketli_kurallari_sil "inet windscribe" "$YEREL_ETIKET"
@@ -168,10 +176,30 @@ yerel_aglar() {
         done | sort -u
 }
 
+# Yönlendirme tablomuzun içeriği ("ağ arayüz kaynak [metric n]"): yerel ağlar ve KESIF adresleri. Bir
+# hedef tek karttan çıkabilir: aynı ağa hem kabloyla hem Wi-Fi ile bağlıysa ve KESIF için, sistemin
+# internete çıkarken seçtiği kart (en düşük metric) kullanılır.
+# KESIF rotalarının metric'i farklı OLMALI: çekirdek özellikleri aynı olan rotaların önbelleğini
+# paylaştırır; çok noktaya bir paket gidince yerel ağa TCP de "Network is unreachable" ile kesilirdi.
+yerel_rotalar() {   # $1: ağlar
+    local sira
+    sira=$(ip -4 -o route show default table main 2>/dev/null |
+        awk '{d = ""; m = 0; for (i = 1; i < NF; i++) {if ($i == "dev") d = $(i + 1); if ($i == "metric") m = $(i + 1)}; print m, d}' |
+        sort -n | awk '{printf "%s ", $2}')
+    printf '%s\n' "$1" |
+        awk -v sira="$sira" 'BEGIN {n = split(sira, k, " "); for (i = n; i > 0; i--) s[k[i]] = i}
+                             NF {print (($2 in s) ? s[$2] : 999), $0}' |
+        sort -s -n -k1,1 |
+        awk -v kesif="$KESIF" '!g[$2]++ {print $2, $3, $4}
+                               NR == 1 {n = split(kesif, k, " "); for (i = 1; i <= n; i++) print k[i], $3, $4, "metric 1"}'
+}
+
 # Bir güvenlik duvarı tablosuna yerel ağ izni (giriş/çıkış kancalı her zincire)
 guvenlik_duvari_yerel() {   # $1: tablo adı (windscribe | cloudflare-warp)  $2: ağlar  $3: imza
-    local tablo=$1 aglar=$2 imza=$3 zincir tanim yon ag dev _k
+    local tablo=$1 aglar=$2 imza=$3 zincir tanim yon ag dev _k gelen=""
     nft list table inet "$tablo" >/dev/null 2>&1 || return 0
+    # imzaya da girer: ayar değişince kurallar yeniden yazılır
+    [ -e "$GELEN_ISARETI" ] && gelen=1 && imza="gelen $imza"
     # kurallar zaten bu ağlar için yerindeyse dokunma (yorumda ağların listesi durur)
     if [ "$(nft list table inet "$tablo" | grep -c "\"$YEREL_ETIKET $imza\"" || true)" -gt 0 ] &&
        ! nft list table inet "$tablo" | grep "\"$YEREL_ETIKET " | grep -vq "\"$YEREL_ETIKET $imza\""; then
@@ -190,9 +218,16 @@ guvenlik_duvari_yerel() {   # $1: tablo adı (windscribe | cloudflare-warp)  $2:
             [ -n "$ag" ] || continue
             if [ $yon = cikis ]; then
                 nft insert rule inet "$tablo" "$zincir" oifname "\"$dev\"" ip daddr "$ag" accept comment "$yorum"
-                nft insert rule inet "$tablo" "$zincir" oifname "\"$dev\"" ip daddr 224.0.0.251 accept comment "$yorum"
+                nft insert rule inet "$tablo" "$zincir" oifname "\"$dev\"" ip daddr "{ ${KESIF// /, } }" accept comment "$yorum"
                 nft insert rule inet "$tablo" "$zincir" oifname "\"$dev\"" ip6 daddr '{ fe80::/10, ff02::fb }' accept comment "$yorum"
             else
+                if [ -n "$gelen" ]; then
+                    # kullanıcı seçti: VPN'in duvarı yerel ağdan geleni kesmesin. Sistemin kendi güvenlik
+                    # duvarı (firewalld, ufw) ayrı tablolardadır, yine geçerlidir
+                    nft insert rule inet "$tablo" "$zincir" iifname "\"$dev\"" ip saddr "$ag" accept comment "$yorum"
+                    nft insert rule inet "$tablo" "$zincir" iifname "\"$dev\"" ip6 saddr fe80::/10 accept comment "$yorum"
+                    continue
+                fi
                 # gelen: yalnızca bizim başlattığımız bağlantıların yanıtları ve yazıcı bulma (mDNS);
                 # aynı ağdaki başkaları (kafe, otel Wi-Fi'si) bilgisayara bağlantı başlatamaz
                 nft insert rule inet "$tablo" "$zincir" iifname "\"$dev\"" ip saddr "$ag" ct state established,related accept comment "$yorum"
@@ -214,28 +249,30 @@ yerel_koru() {
         nft list ruleset 2>/dev/null | grep -q "\"$YEREL_ETIKET" && yerel_kurallarini_kaldir
         return 0
     fi
-    local aglar imza ag dev kaynak beklenen
+    local aglar rotalar imza ag dev kaynak ek beklenen
     aglar=$(yerel_aglar)
     imza=$(printf '%s' "$aglar" | awk '{printf "%s %s ", $1, $2}')
-    # yönlendirme tablomuz: her yerel ağa kendi arayüzünden
-    beklenen=$(printf '%s\n' "$aglar" | awk 'NF {print $1 " dev " $2 " scope link src " $3}' | sort)
+    # yönlendirme tablomuz: her yerel ağa ve KESIF adreslerine kendi arayüzünden
+    rotalar=$(yerel_rotalar "$aglar")
+    beklenen=$(printf '%s\n' "$rotalar" | awk 'NF {print $1 " dev " $2 " scope link src " $3 ($4 ? " " $4 " " $5 : "")}' | sort)
     if [ "$(ip -4 route show table "$YEREL_TABLO" 2>/dev/null | sed 's/ *$//' | sort)" != "$beklenen" ]; then
         ip -4 route flush table "$YEREL_TABLO" 2>/dev/null || true
-        while read -r ag dev kaynak; do
-            [ -n "$ag" ] && ip -4 route add "$ag" dev "$dev" scope link src "$kaynak" table "$YEREL_TABLO"
+        while read -r ag dev kaynak ek; do
+            # shellcheck disable=SC2086
+            [ -n "$ag" ] && ip -4 route add "$ag" dev "$dev" scope link src "$kaynak" table "$YEREL_TABLO" $ek
         done <<EOF
-$aglar
+$rotalar
 EOF
     fi
     # artık olmayan ağların kuralları gitsin, olanlarınki öne alınsın
     ip -4 rule show | awk -v t="lookup $YEREL_TABLO" 'index($0,t){for (i = 1; i < NF; i++) if ($i == "to") print $(i + 1)}' |
         while read -r ag; do
-            printf '%s\n' "$aglar" | awk '{print $1}' | grep -qx "$ag" || ip -4 rule del to "$ag" lookup "$YEREL_TABLO"
+            printf '%s\n' "$rotalar" | awk '{print $1}' | grep -qxF "$ag" || ip -4 rule del to "$ag" lookup "$YEREL_TABLO"
         done
-    while read -r ag dev kaynak; do
+    while read -r ag _; do
         [ -n "$ag" ] && kurali_one_al -4 "$ag" "$YEREL_TABLO"
     done <<EOF
-$aglar
+$rotalar
 EOF
     guvenlik_duvari_yerel windscribe "$aglar" "$imza"
     guvenlik_duvari_yerel cloudflare-warp "$aglar" "$imza"
